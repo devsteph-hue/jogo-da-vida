@@ -3302,6 +3302,210 @@ const _vTrajV=vTraj;vTraj=function(){const c={};let tot=0;for(const k in S.days)
   if(!tot)return _vTrajV();const L=vitD().lista;
   const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,n])=>{const v=L.find(x=>x.id===id);return v?`<li class="ok">${v.ic} ${esc(v.n)} · <b>${n}×</b></li>`:''}).join('');
   return `<section class="agcard"><h3>🏆 Pequenas vitórias</h3><p class="rtxt"><b>${tot}</b> no total desde o começo.</p><ul class="relal">${top}</ul></section>`+_vTrajV()};
+  /* ================= CASINHA: JAMES (2º frajola) + acabamento visual ================= */
+const C3_FILME=true; // false = volta as cores de antes
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tcena.c3on{height:min(58vh,480px)}
+.tcena.c3on::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 70px rgba(42,34,48,.20)}
+.tcena.c3on .tfala{max-width:58%}
+</style>`);
+/* ---------- James: dados ---------- */
+TAMA_DEF.james={nome:'James',fome:80,limpeza:80,carinho:80,energia:80,coleira:'#2BA981'};
+TDECAY.james={fome:4,limpeza:2,carinho:3,energia:1.5};
+if(!TQUEM.some(q=>q[0]==='james'))TQUEM.splice(3,0,['james','James']);
+const _tamaJ=tama;tama=function(){const T=_tamaJ(),J=T.james;if(!J)return T;const now=Date.now(),dt=Math.min(24,(now-(T.tJames||now))/36e5);T.tJames=now;
+  if(gatosDormindo()&&dt>0){J.energia=Math.min(100,J.energia+12*dt+TDECAY.james.energia*dt);J.fome=Math.min(100,J.fome+TDECAY.james.fome*dt*.5)}
+  const k=dkey(new Date()),d=S.days[k];
+  if(d&&d.done){if(d.done.gatos&&!T.applied[k+':gatosJames']){T.applied[k+':gatosJames']=1;J.fome=Math.min(100,J.fome+50);J.limpeza=Math.min(100,J.limpeza+40);J.carinho=Math.min(100,J.carinho+20)}
+    if(d.done.acordar&&!T.applied[k+':acordaJames']){T.applied[k+':acordaJames']=1;J.energia=100}}
+  return T};
+const _tMoodJ=tMood;tMood=function(p){try{if(S.tama&&p===S.tama.james&&gatosDormindo())return 'sono'}catch(e){}return _tMoodJ(p)};
+const _vCasinhaJ=vCasinha;vCasinha=function(){let h=_vCasinhaJ();if((tama().sel||'eu')==='james')h=h.replace('Guardião siamês: vigia sua ofensiva e te lembra das missões','Frajola');return h};
+setInterval(()=>{try{if(TAB!=='casinha'||!C3.scene||!C3.canvas||!C3.canvas.isConnected)return;const T=S.tama;if(T&&T.james&&C3.cats.james&&tMood(T.james)==='sono')c3Fx('james','💤',1)}catch(e){}},1800);
+/* ---------- James: modelo 3D (o mesmo gato do Zorro, um pouco maior) ---------- */
+const _gatoModJ=c3GatoModelo;let GATO_P=null;c3GatoModelo=function(){return GATO_P||(GATO_P=_gatoModJ().catch(e=>{GATO_P=null;throw e}))};
+function c3JamesPos(){const g=C3.cats&&C3.cats.james;if(!g)return;
+  if(C3.palco){C3.palco.add(g);g.position.set(.35,0,.95);g.rotation.y=-.25;g.scale.setScalar(1.05)}
+  else{C3.scene.add(g);g.position.set(-.45,0,.8);g.rotation.y=.3;g.scale.setScalar(1.3)}}
+async function c3James(){if(C3.cats.james||C3.jamesOn)return;C3.jamesOn=true;const T=V3.T;let g;
+  try{const base=await c3GatoModelo();const m=base.clone(true);c3Pintar(m,0);
+    const box=new T.Box3().setFromObject(m),s=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3()),esc=.85/Math.max(s.x,s.z);
+    const piv=new T.Group();m.position.set(-c.x,-box.min.y,-c.z);piv.add(m);piv.scale.setScalar(esc*1.08);piv.rotation.y=-Math.PI/2;
+    g=new T.Group();const corpo=new T.Group();g.add(corpo);corpo.add(piv);
+    g.userData={tipo:'james',corpo,cab:new T.Group(),cauda:new T.Group(),olhos:[],col:new T.Group(),real:true}}
+  catch(e){g=c3Gato('frajola');g.userData.tipo='james'} // sem o arquivo do gato: versão simples
+  g.traverse(o=>{o.userData.who='james'});C3.cats.james=g;c3JamesPos();c3Acab()}
+/* ---------- acabamento: sombras no chão, nomes em cima dos gatos, cores mais suaves ---------- */
+function c3Sombra(r){const T=V3.T;if(!C3.somTex){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,2,32,32,32);
+    gr.addColorStop(0,'rgba(0,0,0,.42)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);C3.somTex=new T.CanvasTexture(c)}
+  const m=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:C3.somTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}));
+  m.rotation.x=-Math.PI/2;m.position.y=.012;m.raycast=()=>{};return m}
+function c3TagTex(nome,sel){const T=V3.T,c=document.createElement('canvas');c.width=256;c.height=80;const g=c.getContext('2d');
+  g.font='800 36px Nunito,system-ui,sans-serif';const w=Math.min(236,g.measureText(nome).width+44),x=(256-w)/2;
+  g.fillStyle=sel?'#FF9B6A':'#FFFFFF';g.strokeStyle='#2A2230';g.lineWidth=5;g.beginPath();if(g.roundRect)g.roundRect(x,12,w,56,28);else g.rect(x,12,w,56);g.fill();g.stroke();
+  g.fillStyle='#2A2230';g.textAlign='center';g.textBaseline='middle';g.fillText(nome,128,42,w-24);
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
+function c3Tags(){try{const Tm=S.tama;if(!Tm||!C3.cats)return;const sel=Tm.sel||'eu';
+  for(const k in C3.cats){const u=C3.cats[k].userData;if(!u.tag||!Tm[k])continue;const ch=Tm[k].nome+'|'+(k===sel);
+    if(u.tagCh!==ch){if(u.tag.material.map)u.tag.material.map.dispose();u.tag.material.map=c3TagTex(Tm[k].nome,k===sel);u.tag.material.needsUpdate=true;u.tagCh=ch}}}catch(e){}}
+function c3Acab(){try{const T=V3.T;if(!T||!C3.scene)return;const cont=C3.palco||C3.scene;
+  if(!C3.somEu)C3.somEu=c3Sombra(.42);if(C3.somEu.parent!==cont){cont.add(C3.somEu);C3.somEu.position.set(0,.012,0)}
+  for(const k in C3.cats){const g=C3.cats[k],u=g.userData;
+    if(!u.sombra){u.sombra=c3Sombra(.36);g.add(u.sombra)}
+    if(!u.tag){u.tag=new T.Sprite(new T.SpriteMaterial({transparent:true,depthTest:false}));u.tag.scale.set(.56,.175,1);u.tag.position.set(0,.74,0);u.tag.renderOrder=5;u.tag.userData.who=k;g.add(u.tag)}}
+  if(C3_FILME&&C3.ren&&!C3.filme){C3.ren.toneMapping=T.ACESFilmicToneMapping;C3.ren.toneMappingExposure=1.2;C3.filme=1}
+  c3Tags()}catch(e){}}
+setInterval(()=>{if(TAB==='casinha'&&C3.scene)c3Tags()},300);
+/* ---------- liga na montagem da casinha e na chegada do apartamento ---------- */
+const _c3ApJ=c3Apartamento;c3Apartamento=async function(){await _c3ApJ();c3JamesPos();c3Acab()};
+const _c3MontarJ=c3Montar;c3Montar=function(){_c3MontarJ();c3Acab();c3James().catch(()=>{})};
+  /* ================= CASINHA: câmera mais perto, gatos no tamanho certo, balão fora da cena ================= */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tcena.c3on{height:400px}
+.tfala.fora{position:static;max-width:none;margin:0 0 10px;font-size:13.5px;line-height:1.4}
+</style>`);
+// posição de cada gato em volta de você: [lado, altura, frente, giro, tamanho]
+const C3_POS={preto:[-.85,0,-.1,.45,.8],frajola:[.85,0,-.1,-.45,.8],james:[.4,0,.55,-.3,.85],guardiao:[-.4,0,.55,.3,.65]};
+function c3Arrumar(){try{if(!C3.apto||!C3.palco)return;
+  for(const k in C3_POS){const g=C3.cats[k];if(!g)continue;const [x,y,z,r,s]=C3_POS[k];C3.palco.add(g);g.position.set(x,y,z);g.rotation.y=r;g.scale.setScalar(s)}
+  C3.cp=[-1.5,1.0,1.4];C3.cl=[-3.7,.8,1.4];C3.cam.fov=56;C3.cam.updateProjectionMatrix()}catch(e){}}
+c3JamesPos=function(){const g=C3.cats&&C3.cats.james;if(!g)return;
+  if(C3.apto&&C3.palco)c3Arrumar();else{C3.scene.add(g);g.position.set(-.45,0,.8);g.rotation.y=.3;g.scale.setScalar(1.3)}};
+const _c3ApV=c3Apartamento;c3Apartamento=async function(){await _c3ApV();c3Arrumar();if(typeof c3Acab==='function')c3Acab()};
+// o balão do Barney sai de cima da cena e fica logo acima dela
+const _vCasinhaB2=vCasinha;vCasinha=function(){let h=_vCasinhaB2();const a=h.indexOf('<div class="tfala">');if(a<0)return h;
+  const b=h.indexOf('</div>',a)+6,fala=h.slice(a,b).replace('class="tfala"','class="tfala fora"');h=h.slice(0,a)+h.slice(b);
+  const s=h.indexOf('<section class="tcena');return s<0?h:h.slice(0,s)+fala+h.slice(s)};
+  /* ================= COMUNICAÇÃO E CIÚME: parte teórica (aba "Entender") ================= */
+const REL_TEO=[
+['raiva','🔥 O que acontece no corpo quando a raiva sobe',`
+<p class="rtxt">A raiva é um alarme: o cérebro percebeu uma ameaça ou uma injustiça e preparou o corpo para lutar. O coração acelera, os músculos tensionam e a respiração encurta.</p>
+<p class="rtxt">Com o alarme muito alto, a parte do cérebro que pondera, escolhe as palavras e enxerga o lado do outro funciona pior. O pesquisador John Gottman chama isso de <b>inundação</b>: acima de uns 100 batimentos por minuto, a pessoa praticamente só ataca ou se defende.</p>
+<ul class="rtxt"><li>Por isso, discutir no pico da raiva quase nunca resolve: não é falta de amor nem de inteligência, é o corpo em modo de luta.</li>
+<li>O corpo leva cerca de 20 minutos para sair desse estado, e só se você parar de repassar a briga na cabeça.</li>
+<li>A raiva em si não é o problema: ela mostra que algo importa para você. O que se treina é o que fazer com ela.</li></ul>
+<p class="rtxt"><b>Na prática:</b> nota de 0 a 10 e, acima de 7, pausa de 20 minutos.</p>`],
+['estilos','🗣️ Os 4 jeitos de se comunicar',`
+<ul class="rtxt"><li><b>Passivo:</b> engulo o que sinto para evitar conflito. O incômodo acumula e um dia explode.</li>
+<li><b>Agressivo:</b> digo o que sinto atacando, acusando ou elevando a voz. Posso até "ganhar" a discussão, mas a outra pessoa se fecha ou revida.</li>
+<li><b>Passivo-agressivo:</b> não falo, mas mostro: ironia, silêncio, indiretas, "tanto faz".</li>
+<li><b>Assertivo:</b> digo o que sinto e o que preciso com clareza e respeito, sem atacar e sem me anular.</li></ul>
+<p class="rtxt">Ninguém usa um estilo só. É comum ser passiva até não aguentar mais e então virar agressiva. A assertividade é o meio do caminho, e é uma habilidade que se treina, não um traço de personalidade.</p>`],
+['cnv','💬 Comunicação Não Violenta: os 4 passos',`
+<p class="rtxt">Criada pelo psicólogo Marshall Rosenberg. A ideia central: por trás de toda fala agressiva existe uma necessidade que não foi atendida. Quando você fala da necessidade em vez de atacar, a outra pessoa consegue te ouvir.</p>
+<ul class="rtxt"><li><b>1. Observação (fato):</b> o que aconteceu, sem julgamento. "Você chegou às 21h" é fato; "você não liga pra mim" é avaliação.</li>
+<li><b>2. Sentimento:</b> o que eu senti. Cuidado com palavras que parecem sentimento, mas acusam: "me senti ignorada, traída, abandonada" falam do que eu acho que o outro fez. Procure o que está por baixo: triste, com medo, sozinha, insegura.</li>
+<li><b>3. Necessidade:</b> o que é importante para mim e não foi atendido: atenção, previsibilidade, respeito, confiança.</li>
+<li><b>4. Pedido:</b> algo concreto, possível e no positivo. "Me avisa quando for atrasar?" em vez de "para de me ignorar".</li></ul>
+<p class="rtxt"><b>Pedido não é exigência.</b> A diferença aparece quando a pessoa diz não: se eu puno ou culpo, era exigência. E a CNV tem duas mãos: também é ouvir o sentimento e a necessidade por trás do que o outro diz.</p>`],
+['cavaleiros','⚠️ Os 4 hábitos que mais desgastam uma relação',`
+<p class="rtxt">Em décadas de pesquisa com casais, John Gottman identificou quatro padrões que, quando viram rotina, preveem o fim da relação. Cada um tem um antídoto.</p>
+<ul class="rtxt"><li><b>Crítica:</b> atacar quem a pessoa é ("você é egoísta"). <b>Antídoto:</b> começo suave, falando do fato e de você ("fiquei chateada quando...").</li>
+<li><b>Desprezo:</b> ironia, deboche, revirar os olhos, se colocar como superior. É o mais destrutivo dos quatro. <b>Antídoto:</b> cultivar admiração e gratidão no dia a dia.</li>
+<li><b>Defensividade:</b> responder a uma queixa com desculpa ou contra-ataque ("e você, que..."). <b>Antídoto:</b> assumir a sua parte, mesmo que pequena.</li>
+<li><b>Muro (fechar-se):</b> parar de responder, sair de cena por dentro. Costuma ser inundação. <b>Antídoto:</b> pedir uma pausa combinada e voltar depois.</li></ul>
+<p class="rtxt">Todo casal faz isso às vezes. O que protege a relação são as <b>tentativas de reparo</b>: um pedido de desculpa, um toque, um "vamos começar de novo?".</p>`],
+['ciume','💚 O que é o ciúme e quando vira problema',`
+<p class="rtxt">Ciúme é a reação a uma ameaça, real ou imaginada, a uma relação que você valoriza. É uma mistura de medo de perder, raiva e tristeza. É uma emoção humana e comum; sentir não faz de você uma pessoa ruim.</p>
+<ul class="rtxt"><li><b>Ciúme x inveja:</b> inveja é querer o que o outro tem; ciúme é medo de perder o que é seu.</li>
+<li><b>Vira problema</b> quando ocupa muito do seu dia, quando te leva a vigiar, interrogar, testar ou acusar, quando continua mesmo sem nenhum fato, ou quando a relação passa a girar em torno dele.</li>
+<li>O ciúme fala mais de quem sente (medos, histórias antigas, autoestima) do que da outra pessoa. Isso é uma boa notícia: dá para trabalhar em você, sem depender de ninguém mudar.</li></ul>`],
+['ciclo','🔁 O ciclo do ciúme: por que checar piora',`
+<p class="rtxt">O ciúme se mantém por um ciclo:</p>
+<p class="rtxt"><b>gatilho</b> (ele demorou a responder) → <b>pensamento</b> ("está com alguém") → <b>emoção</b> (medo, raiva) → <b>comportamento</b> (olhar o celular, cobrar, interrogar) → <b>alívio rápido</b> → e o ciclo recomeça mais forte.</p>
+<ul class="rtxt"><li>Checar e pedir garantias funcionam como coçar uma picada: aliviam na hora e aumentam a coceira depois. O cérebro aprende que só fica calmo checando, e passa a pedir cada vez mais.</li>
+<li>Nenhuma garantia é suficiente, porque a dúvida sempre encontra outra pergunta.</li>
+<li>O ciclo quebra no comportamento: sentir a vontade de checar, esperar e não obedecer. A ansiedade sobe, chega ao pico e desce sozinha, e a cada vez desce mais rápido.</li></ul>
+<p class="rtxt"><b>Na prática:</b> é o que o "Ciúme agora" treina, passo a passo.</p>`],
+['pensamentos','🧠 Armadilhas do pensamento',`
+<p class="rtxt">A Terapia Cognitivo-Comportamental parte de uma ideia simples: não é o fato que gera a emoção, é a interpretação do fato. No ciúme e na raiva, algumas interpretações aparecem muito:</p>
+<ul class="rtxt"><li><b>Leitura de mente:</b> "ele fez isso para me provocar". Você não tem como saber o que o outro pensou.</li>
+<li><b>Adivinhar o futuro:</b> "ele vai me trocar".</li>
+<li><b>Catastrofizar:</b> pular direto para o pior cenário.</li>
+<li><b>Tudo ou nada:</b> "ele nunca me escuta", "sempre faz isso".</li>
+<li><b>Personalizar:</b> achar que tudo é sobre você. Ele pode estar calado por cansaço.</li>
+<li><b>Raciocínio emocional:</b> "eu sinto, então é verdade". Sentir medo não prova que existe perigo.</li></ul>
+<p class="rtxt"><b>Perguntas que ajudam:</b> que prova eu tenho além do medo? Que outras explicações existem? O que eu diria a uma amiga nessa situação?</p>`],
+['apego','🌱 De onde vem a insegurança: apego',`
+<p class="rtxt">A teoria do apego, do psiquiatra John Bowlby, diz que o jeito como fomos cuidados na infância e as relações que tivemos depois moldam o que esperamos do amor.</p>
+<ul class="rtxt"><li><b>Seguro:</b> confio que sou amada e que o outro vai estar lá. Consigo ficar perto e também sozinha.</li>
+<li><b>Ansioso:</b> tenho medo de ser deixada. Fico muito atenta a sinais de afastamento e busco confirmação o tempo todo. É o estilo mais ligado ao ciúme.</li>
+<li><b>Evitativo:</b> me protejo me afastando; intimidade demais incomoda.</li></ul>
+<p class="rtxt">Não é culpa sua nem é sentença. O apego muda ao longo da vida, com relações estáveis, terapia e prática. O caminho é aprender a se acalmar por dentro, em vez de depender só da confirmação do outro.</p>`],
+['limite','🚧 Ciúme x controle: onde fica o limite',`
+<p class="rtxt">Sentir ciúme é uma coisa. Controlar a outra pessoa por causa dele é outra, e faz mal para os dois lados.</p>
+<ul class="rtxt"><li><b>São sinais de controle:</b> exigir senhas ou localização, olhar o celular escondido, proibir amizades ou roupas, isolar a pessoa de amigos e família, ameaçar terminar para conseguir algo, punir com silêncio.</li>
+<li><b>É saudável:</b> dizer "fiquei insegura", pedir combinados que valem para os dois e aceitar que a pessoa tem vida própria.</li>
+<li>Vale para os dois lados: observe se você faz isso e também se fazem com você.</li></ul>
+<p class="rtxt">Confiança não se constrói vigiando. Vigiar só troca a dúvida de lugar.</p>`],
+['dbt','🧰 Ferramentas rápidas da DBT',`
+<p class="rtxt">A Terapia Comportamental Dialética, criada por Marsha Linehan, ensina habilidades para emoções muito intensas.</p>
+<ul class="rtxt"><li><b>STOP:</b> Pare. Dê um passo para trás. Observe o que está acontecendo dentro e fora. Prossiga com consciência.</li>
+<li><b>Checar os fatos:</b> a emoção combina com o que realmente aconteceu ou com a interpretação que eu fiz?</li>
+<li><b>Ação oposta:</b> quando a emoção não combina com os fatos, faça o contrário do impulso. Impulso de interrogar: seja gentil ou vá cuidar de você. Impulso de se fechar: aproxime-se.</li>
+<li><b>Pedir com clareza:</b> descreva a situação, diga o que sente, peça algo específico e diga o que melhora para os dois. Fale com firmeza e esteja disposta a negociar.</li></ul>`]];
+const REL_SEMTEO=['raiva','raiva','pensamentos','ciclo','cnv','cavaleiros','estilos','apego'];
+function relTeoria(){return `<p class="muted" style="font-size:13px;margin:0 0 10px">O porquê por trás das técnicas. Leia um tema por vez; cada um leva de 2 a 3 minutos.</p>
+  ${REL_TEO.map(([id,t,h])=>`<details class="pall agcard" ${REL.top===id?'open':''}><summary>${t}</summary>${h}</details>`).join('')}
+  <p class="muted" style="font-size:12px;margin:10px 0 0">Baseado em: Comunicação Não Violenta (Marshall Rosenberg), pesquisas de John Gottman com casais, Terapia Cognitivo-Comportamental, Terapia Comportamental Dialética (Marsha Linehan) e teoria do apego (John Bowlby). É um resumo para estudo, não substitui terapia.</p>`}
+// botão "ler a teoria" em cada semana do programa
+const _relProgT=relProg;relProg=function(){const s=RELS||relSem(),id=REL_SEMTEO[s-1],h=_relProgT(),i=h.indexOf('</section>');
+  return i<0||!id?h:h.slice(0,i)+`<button class="mini" style="width:100%;margin-top:10px" onclick="REL.top='${id}';relAba('teoria')">📖 Ler a teoria desta semana</button>`+h.slice(i)};
+// aba nova
+const _relTelaT=relTela;relTela=function(){_relTelaT();const box=REL.ov&&REL.ov.querySelector('#relbox');if(!box)return;const relt=box.querySelector('.relt');if(!relt)return;
+  const pri=relt.querySelector('button');if(pri)pri.insertAdjacentHTML('afterend',`<button class="${REL.aba==='teoria'?'on':''}" onclick="REL.top=null;relAba('teoria')">📖 Entender</button>`);
+  if(REL.aba!=='teoria')return;const ajuda=box.querySelector('p.help');let n=relt.nextSibling;while(n&&n!==ajuda){const x=n.nextSibling;n.remove();n=x}
+  relt.insertAdjacentHTML('afterend',relTeoria());const ab=box.querySelector('details[open]');if(ab)ab.scrollIntoView({block:'start'})};
+  /* ================= VISUALIZAÇÃO GUIADA: roteiro montado de verdade com o que você escreve ================= */
+function vgDet(k,v){const D=vgD();D.det=D.det||{};D.det[k]=v}
+const vgLimpa=s=>(s||'').trim().replace(/\s+/g,' ').replace(/[.!?]+$/,'');
+function vgAmostra(a,k){if(a.length<=k)return a.slice();const idx=vgSorteia(a.map((_,i)=>i),k).sort((x,y)=>x-y);return idx.map(i=>a[i])}
+vgRoteiro=function(tema,min){const D=vgD(),det=D.det||{},n=(S.name||'').split(' ')[0],um=a=>a[Math.floor(Math.random()*a.length)];
+  // 1) roteiro próprio colado: narra exatamente o seu texto
+  const prop=(det.proprio||'').trim();
+  if(prop.length>40){const L=(prop.match(/[^.!?…\n]+[.!?…]*/g)||[]).map(s=>s.trim()).filter(s=>s.length>1);
+    if(L.length>=4){const fala=L.reduce((a,s)=>a+s.length/13,0);return {linhas:L,pausa:Math.max(2.5,(min*60-fala)/L.length),sono:/dorm|sono/i.test(prop)}}}
+  // 2) roteiro montado com o tema e os detalhes
+  const t=vgLimpa(tema)||'paz e tranquilidade',onde=vgLimpa(det.onde),quem=vgLimpa(det.quem),sentir=vgLimpa(det.sentir),detalhe=vgLimpa(det.detalhe);
+  const Ms=VG_TEMAS.filter(x=>x.k.test(t)),loto=typeof VG_LOTO!=='undefined'&&Ms.includes(VG_LOTO),sono=Ms.some(x=>x.sono)||/dorm|sono|ins[oô]nia/i.test(t);
+  const partes=t.split(/\s*(?:[.;!?\n,]| e depois | depois | então )\s*/i).map(s=>s.trim()).filter(s=>s.length>3).slice(0,6);
+  const A=[`Olá${n?', '+n:''}. A visualização de hoje é sobre: ${t}.`,`${n?n+', v':'V'}amos visualizar juntas o que você escolheu: ${t}.`,`Este momento é seu${n?', '+n:''}. O tema de hoje é: ${t}.`];
+  const R=[['Encontre uma posição confortável e, se quiser, feche os olhos.','Inspire pelo nariz contando até quatro.','Solte o ar pela boca, bem devagar, contando até seis.','Mais uma vez: inspire… e solte.'],
+   ['Sente ou deite do jeito mais gostoso para você.','Puxe o ar devagar, enchendo a barriga.','Segure um instante… e deixe o ar sair sem pressa.','A cada respiração, o corpo pesa um pouco mais.'],
+   ['Deixe as mãos soltas e os ombros caírem.','Respire fundo uma vez, como um suspiro de alívio.','Agora deixe a respiração encontrar o ritmo dela.','Você não precisa fazer nada além de estar aqui.']];
+  const X=[['Relaxe a testa, os olhos e a mandíbula.','Solte os ombros, os braços e as mãos.'],['Sinta os pés pesados, depois as pernas, depois o quadril.','Deixe as costas descansarem, uma parte de cada vez.'],['Imagine uma onda morna descendo da cabeça até os pés.','Por onde ela passa, os músculos se soltam.']];
+  const Dv=[['Imagine uma escada de cinco degraus que desce para um lugar de calma.','Cinco… quatro… cada degrau te deixa mais leve.','Três… dois… quase lá.','Um. Você chegou.'],['Vou contar de cinco a um, e a cada número você relaxa mais.','Cinco… quatro…','Três… dois…','Um. Corpo solto, mente tranquila.']];
+  const G=[['Imagine um lugar onde você se sente totalmente segura.','Repare na luz, nas cores e nos sons desse lugar.'],['Deixe aparecer na sua mente um lugar tranquilo, real ou inventado.','Sinta a temperatura do ar e o chão sob os seus pés.']];
+  const F=vgSorteia([p=>`Agora veja esta cena: ${p}.`,p=>`Imagine, com calma: ${p}.`,p=>`Traga para a sua mente: ${p}.`,p=>`Veja isso acontecendo: ${p}.`],4);
+  const sens=vgSorteia([...VG_POOL.sentidos,...VG_POOL.emocao,...VG_POOL.acao],99);
+  const ini=[um(A),...um(R),...um(X)];if(min>=10)ini.push(...um(Dv));
+  if(onde)ini.push(`Imagine que você está aqui: ${onde}.`,'Olhe em volta e repare nos detalhes desse lugar.');else ini.push(...um(G));
+  const blocos=partes.map((p,i)=>{const b=[F[i%F.length](p)];if(sens.length)b.push(sens.pop());if(i===0&&partes.length<3&&sens.length)b.push(sens.pop());return b});
+  const extra=[];if(quem)extra.push(`Com você está: ${quem}. Repare no rosto, na voz, no jeito.`,'Imagine o que você ouve dessa companhia neste momento.');
+  if(detalhe)extra.push(`Um detalhe importante desta cena: ${detalhe}. Deixe ele ficar bem nítido.`);
+  if(sentir)extra.push(`Procure no corpo esta sensação: ${sentir}.`,`Repita por dentro: eu me sinto ${sentir}.`);
+  if(!sono&&!loto)extra.push(um(VG_POOL.obstaculo),um(VG_POOL.ponte).replace(/\{t\}/g,t));
+  const afPool=loto?VG_LOTO.af:Ms.length?Ms.flatMap(m=>m.af):['Eu mereço viver o que desejo.','Eu confio no meu caminho.','Eu tenho o que preciso para dar o próximo passo.','Eu ajo com coragem e gentileza.','Cada dia me aproxima do que importa para mim.'];
+  const af=['Agora repita em silêncio, sentindo cada palavra:',...vgSorteia(afPool,loto?3:2)];if(sentir)af.push(`Eu me sinto ${sentir}.`);af.push(`Eu escolho isto para mim: ${t}.`);
+  const fim=sono?['Continue descansando. Você não precisa fazer mais nada.','Deixe a respiração te levar para o sono.']
+   :um([['Guarde essa sensação. Ela fica com você.','Vou contar de um a cinco, e você volta devagar.','Um… dois… sinta o corpo de novo.','Três… quatro… respire fundo.','Cinco. Quando estiver pronta, abra os olhos.'],
+        ['Antes de voltar, agradeça a você por este momento.','Aos poucos, perceba o lugar onde você está.','Mexa os dedos das mãos e dos pés.','Respire fundo e, no seu tempo, abra os olhos.']]);
+  // frases do tema (das categorias que combinam), sorteadas e limitadas ao tempo escolhido
+  let cat=[];if(loto)cat=VG_LOTO.cena(t);else{const k=Ms.length>1?4:7;for(const M of Ms)cat.push(...vgAmostra(M.cena(t).slice(1),k));
+    const maxL=min<=5?26:min<=10?40:54,usado=ini.length+blocos.reduce((a,b)=>a+b.length,0)+extra.length+af.length+fim.length;cat=cat.slice(0,Math.max(2,maxL-usado))}
+  const cena=[...(blocos[0]||[]),...cat,...blocos.slice(1).flat(),...extra];
+  const L=[...ini,...cena,...af,...fim].filter(Boolean),fala=L.reduce((a,s)=>a+s.length/13,0);
+  return {linhas:L,pausa:Math.max(2.5,(min*60-fala)/L.length),sono}};
+// o tema não se perde mais ao trocar duração ou som
+const _vgSugP=vgSug;vgSug=function(t){_vgSugP(t);vgD().ult=t};
+const _vgComecarP=vgComecar;vgComecar=function(){const D=vgD();D.det=D.det||{};for(const k of['onde','quem','sentir','detalhe','proprio']){const el=document.getElementById('vg'+k);if(el)D.det[k]=el.value}save();return _vgComecarP()};
+const _vAgVisualP=vAgVisual;vAgVisual=function(){let h=_vAgVisualP();if(VG.on||VG.gerando)return h;const d=vgD().det||{},tem=d.onde||d.quem||d.sentir||d.detalhe,c=(k,r,p)=>`<label class="relf">${r}<input id="vg${k}" value="${esc(d[k]||'')}" placeholder="${p}" oninput="vgDet('${k}',this.value)"></label>`;
+  h=h.replace('<textarea id="vgtema"','<textarea id="vgtema" oninput="vgD().ult=this.value"');const i=h.indexOf('</textarea>');if(i<0)return h;
+  return h.slice(0,i+11)+`<details class="pall" ${tem?'open':''}><summary>Deixar mais pessoal (opcional)</summary>
+    ${c('onde','Onde acontece?','ex.: na sala da prova, numa praia em Noronha')}${c('quem','Quem está com você?','ex.: minha mãe e os gatos')}
+    ${c('sentir','Como você quer se sentir?','ex.: calma e confiante')}${c('detalhe','Um detalhe que não pode faltar','ex.: meu nome na lista de aprovados')}</details>
+   <details class="pall" ${d.proprio?'open':''}><summary>Ou colar um roteiro pronto</summary><p class="muted" style="font-size:12.5px;margin:4px 0">Se você colar um texto aqui, a voz narra exatamente ele, frase por frase, com pausas para caber na duração escolhida.</p>
+    <textarea id="vgproprio" class="qta pq" placeholder="Cole o roteiro aqui" oninput="vgDet('proprio',this.value)">${esc(d.proprio||'')}</textarea></details>`+h.slice(i+11)};
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
