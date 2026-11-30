@@ -2985,6 +2985,102 @@ const _vHojeOT=vHoje;vHoje=function(){let h=_vHojeOT();const vd=viewDate(),k=dke
   let topo='';if(isToday){const dw=now.getDay();if(dw===0||dw===1)topo+=vRelat(dw===0?0:-1);topo+=lembMedidas(vd)}
   if(topo){const j=h.indexOf('<ol class="tl');if(j>=0)h=h.slice(0,j)+topo+h.slice(j)}return h};
 const _renderOT=render;render=function(){_renderOT();if(FT.key&&document.querySelector('img[data-foto]'))ftHidratar()};
+  /* ================= RELAÇÕES: comunicação agressiva e ciúme (programa de 8 semanas) ================= */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.relt{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:6px 0 12px}.relt button{flex:none;padding:7px 12px;border-radius:14px;border:2px solid var(--ol);background:var(--sf);font-weight:800;font-size:13px;color:var(--tx)}.relt button.on{background:var(--pe)}
+.relw{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:8px 0}.relw button{padding:6px 0;border-radius:10px;border:2px solid var(--ln);background:var(--sf);font-weight:800;color:var(--tx)}.relw button.on{border-color:var(--ol);background:var(--pe)}.relw button.atual{box-shadow:0 0 0 2px var(--li)}
+.relf{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:800;margin:10px 0 0}.relf textarea,.relf input{font:inherit;font-weight:600}
+.relmsg{background:var(--sf2);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:15px;line-height:1.45}
+.relal{list-style:none;padding:0;margin:8px 0 0}.relal li{background:#FCEDED;border:2px solid #B3261E;border-radius:12px;padding:8px 10px;margin-bottom:6px;font-size:13px;color:#2A2230}.relal li.ok{background:#EAF7EE;border-color:#1E7B34}
+.relbig{font-size:46px;font-weight:900;text-align:center;margin:6px 0}
+</style>`);
+const RELP=[
+ {t:'Perceber o gatilho',o:'Você só consegue mudar o que percebe. Esta semana é só de observar, sem se cobrar.',tec:['Quando a raiva ou o ciúme subir, dê uma nota de 0 a 10.','Repare onde aparece no corpo: mandíbula, peito, estômago, mãos.','Anote o que aconteceu um pouco antes: esse é o gatilho.'],pr:'Registrar pelo menos 1 momento hoje (em Ciúme agora ou Pausa 20 min).'},
+ {t:'A pausa de 20 minutos',o:'Com a raiva acima de 7, o corpo entra em modo de luta e a gente fala o que não pensa. Leva uns 20 minutos para baixar.',tec:['Combine antes com a pessoa uma frase de pausa, por exemplo: "Tô ficando nervosa. Preciso de 20 minutos e volto pra gente conversar."','Durante a pausa, mexa o corpo e beba água. Evite ficar repassando a briga na cabeça.','Volte na hora combinada. Pausa não é sumir, é voltar melhor.'],pr:'Escrever sua frase de pausa aqui embaixo e combinar com a pessoa.'},
+ {t:'Fato ou história?',o:'O ciúme costuma completar as lacunas com o pior cenário. Separar o fato da interpretação tira metade da força dele.',tec:['Fato é o que uma câmera filmaria: "ele não respondeu por 2 horas".','História é o que eu concluí: "ele está com outra pessoa".','Pergunte: que outras 3 explicações seriam possíveis?'],pr:'Fazer o Fato x História uma vez hoje (em Ciúme agora).'},
+ {t:'Pensamentos do ciúme',o:'Pensamento não é prova. A ideia é olhar para o pensamento em vez de olhar através dele.',tec:['Comece a frase com "estou tendo o pensamento de que...". Isso cria distância.','Busque provas a favor e contra, como uma advogada justa.','Repare nos pensamentos que se repetem: muitas vezes vêm de inseguranças antigas, não do presente.'],pr:'Notar um pensamento de ciúme e reescrever com "estou tendo o pensamento de que...".'},
+ {t:'Comunicação não violenta',o:'Dá para dizer o que incomoda sem atacar. São 4 partes: fato, sentimento, necessidade e pedido.',tec:['Fato: "Quando você chegou 1 hora depois do combinado..."','Sentimento: "...eu me senti insegura..."','Necessidade: "...porque previsibilidade é importante pra mim."','Pedido: "Você toparia me avisar quando for atrasar?"'],pr:'Montar uma mensagem em Mensagem, mesmo que não envie.'},
+ {t:'Começo suave e escuta',o:'Conversas difíceis tendem a terminar do jeito que começam. Um começo suave muda a reação do outro.',tec:['Comece falando de você e com calma, não com acusação ("você sempre...").','Escute para entender, não para responder. Devolva: "deixa eu ver se entendi: você quis dizer que...".','Reconheça uma parte com que você concorda antes de discordar.'],pr:'Em uma conversa hoje, resumir o que a outra pessoa disse antes de responder.'},
+ {t:'Pedir e ouvir um não',o:'Pedir com clareza é diferente de exigir. E a outra pessoa pode dizer não sem que isso ameace a relação.',tec:['Descreva a situação, diga o que sente, peça algo específico e diga por que é bom para os dois.','Um assunto por vez, sem puxar brigas antigas.','Se ouvir um não, pergunte: "o que daria para você?" e negocie.'],pr:'Fazer um pedido claro e específico hoje, mesmo que pequeno.'},
+ {t:'Segurança por dentro',o:'O ciúme diminui quando a autoestima e a vida própria crescem. Ninguém consegue ser responsável pela nossa calma o tempo todo.',tec:['Cuide de coisas suas: treino, estudo, amizades, hobbies.','Quando o ciúme vier, pergunte: "do que eu preciso agora?" e ofereça isso a você primeiro.','Monte seu plano: quais sinais, qual pausa, qual frase, com quem conversar.'],pr:'Fazer algo só seu hoje e anotar como se sentiu.'}];
+function relD(){S.rel=S.rel||{ini:null,log:[],feitos:{},xp:0,xpDias:{},frase:''};if(!S.rel.ini){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));S.rel.ini=dkey(d)}return S.rel}
+function relSem(){return Math.min(8,Math.max(1,Math.floor((new Date(dkey(new Date())+'T12:00:00')-new Date(relD().ini+'T12:00:00'))/(7*864e5))+1))}
+function relXP(){const R=relD(),k=dkey(new Date());if(!R.xpDias[k]){R.xpDias[k]=1;R.xp+=10;return 10}return 0}
+const _totalXPrel=totalXP;totalXP=function(){return _totalXPrel()+((S.rel&&S.rel.xp)||0)};
+const REL={ov:null,aba:'prog',c:null,t:null,rt:null,fim:0};let RELS=null;
+const RM={txt:'',f:'',s:'',n:'',p:''};
+function relAbrir(aba){const ov=document.createElement('div');ov.className='quiz';ov.innerHTML='<div class="qbox" id="relbox" style="padding-top:calc(env(safe-area-inset-top,0px) + 12px)"></div>';document.body.appendChild(ov);REL.ov=ov;REL.aba=aba||'prog';try{audAcordar()}catch(e){}relD();relTela()}
+function relFechar(){clearInterval(REL.rt);if(REL.ov)REL.ov.remove();REL.ov=null;render()}
+function relAba(k){REL.aba=k;relTela();const b=REL.ov&&REL.ov.querySelector('.qbox');if(b)b.scrollTop=0}
+function relTela(){const box=REL.ov&&REL.ov.querySelector('#relbox');if(!box)return;const abas=[['prog','📘 Programa'],['msg','✉️ Mensagem'],['ciume','💚 Ciúme agora'],['pausa','⏸ Pausa 20 min'],['diario','📓 Diário']];
+  const corpo=REL.aba==='msg'?relMsg():REL.aba==='ciume'?relCiume():REL.aba==='pausa'?relPausa():REL.aba==='diario'?relDiario():relProg();
+  box.innerHTML=`<div class="unhead"><h2>Comunicação e ciúme</h2><button class="mini" onclick="relFechar()">Sair</button></div><div class="relt">${abas.map(([k,n])=>`<button class="${REL.aba===k?'on':''}" onclick="relAba('${k}')">${n}</button>`).join('')}</div>${corpo}
+   <p class="help" style="margin-top:18px">Se houver medo, ameaça, controle ou violência na relação, de qualquer lado, procure ajuda: <b>180</b> (Central de Atendimento à Mulher, 24 h) ou <b>188</b> (CVV). Uma psicóloga que trabalhe com TCC ou DBT pode aprofundar este trabalho com você.</p>`}
+function relProg(){const R=relD(),at=relSem(),s=RELS||at,w=RELP[s-1],feito=R.feitos[dkey(new Date())];
+  return `<p class="muted" style="font-size:13px;margin:0">8 semanas, uma habilidade por semana, com base em Comunicação Não Violenta, DBT e Terapia Cognitivo-Comportamental. Você está na <b>semana ${at}</b>.</p>
+  <div class="relw">${RELP.map((_,i)=>`<button class="${i+1===s?'on':''} ${i+1===at?'atual':''}" onclick="RELS=${i+1};relTela()">${i+1}</button>`).join('')}</div>
+  <section class="agcard"><h3>Semana ${s} · ${esc(w.t)}</h3><p class="rtxt">${esc(w.o)}</p><ol class="rtxt">${w.tec.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+   <p class="rnota">🎯 Prática de hoje: ${esc(w.pr)}</p>
+   ${s===2?`<label class="relf">Minha frase de pausa<input value="${esc(R.frase||'')}" placeholder="Tô ficando nervosa. Preciso de 20 minutos e volto pra gente conversar." onchange="relD().frase=this.value;save()"></label>`:''}
+   ${s===at?(feito?'<p class="cgd">✓ Prática de hoje feita. Amanhã tem mais.</p>':'<button class="go qbig" onclick="relFeito()">✓ Fiz a prática de hoje</button>'):''}</section>
+  <div class="rset"><label>Comecei em <input type="date" value="${R.ini}" onchange="if(this.value){relD().ini=this.value;save();relTela()}"></label></div>`}
+function relFeito(){const R=relD();R.feitos[dkey(new Date())]=relSem();const g=relXP();save();toast('Prática registrada'+(g?' · +'+g+' XP':''));relTela()}
+const REL_SENT=['insegura','triste','magoada','frustrada','preocupada','ignorada','sobrecarregada','com medo','sozinha','irritada'];
+const REL_NEC=['atenção','previsibilidade','respeito','confiança','carinho','ser ouvida','descanso','parceria','sinceridade','tempo juntos'];
+function relAnalisa(t){const A=[],re=(r,m)=>{if(r.test(t))A.push(m)};
+  re(/\b(voc[eê]|vc|tu)\s+(sempre|nunca)\b/i,'Generalização ("você sempre/nunca"): troque por um fato específico, com quando e o quê.');
+  re(/(idiota|burr[oa]|rid[ií]cul|pat[eé]tic|imbecil|ego[ií]sta|mentiros|ot[aá]ri|babaca|insuport[aá]vel|in[uú]til|sem no[cç][aã]o)/i,'Rótulo ou xingamento: fale do comportamento, não de quem a pessoa é.');
+  re(/(parab[eé]ns|que bom pra voc|obrigad[oa] por nada|tanto faz|claro n[eé]|aham|t[aá] bom ent[aã]o)/i,'Ironia: costuma esquentar a briga. Diga o que sente de forma direta.');
+  re(/(com quem (voc[eê]|vc)|onde (voc[eê]|vc) (tava|estava)|quem [eé] (essa|esse|ela|ele)|me mostra|manda print|por que (n[aã]o|n) respondeu|visualizou)/i,'Pergunta de investigação: fale do seu sentimento em vez de cobrar explicações.');
+  re(/(acabou|cansei de voc|vou embora|nunca mais|n[aã]o quero mais saber)/i,'Ultimato no calor do momento: espere 20 minutos antes de decidir algo assim.');
+  re(/(a culpa [eé] sua|voc[eê] me (faz|deixa)|por sua causa)/i,'Culpar: troque por "eu me senti...". Fica mais fácil a pessoa te ouvir.');
+  const pal=t.match(/\b[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{4,}\b/g);if(pal&&pal.length>=2)A.push('Letras maiúsculas soam como grito.');
+  re(/!!|\?\?/,'Muitos "!" ou "?" seguidos soam como cobrança.');return A}
+function relMsg(){const A=RM.txt.trim()?relAnalisa(RM.txt):null;
+  const pronto=RM.f.trim()&&RM.s&&RM.n&&RM.p.trim()?`Quando ${RM.f.trim().replace(/[.]$/,'')}, eu me senti ${RM.s}, porque ${RM.n} é importante pra mim. Você toparia ${RM.p.trim().replace(/[?.]$/,'')}?`:'';
+  return `<section class="agcard"><h3>Antes de mandar</h3><p class="muted" style="font-size:13px;margin:0">Escreva ou cole a mensagem. O app aponta o que pode soar agressivo. Nada sai do seu celular.</p>
+   <textarea class="qta pq" placeholder="A mensagem que você ia mandar" oninput="RM.txt=this.value">${esc(RM.txt)}</textarea><button class="go qbig" onclick="relTela()">Conferir</button>
+   ${A?`<ul class="relal">${A.length?A.map(x=>`<li>${esc(x)}</li>`).join(''):'<li class="ok">Não achei sinais de agressividade. Se a raiva estiver acima de 6, espere 20 minutos mesmo assim.</li>'}</ul>`:''}</section>
+  <section class="agcard"><h3>Montar do jeito CNV</h3><p class="muted" style="font-size:13px;margin:0">Fato, sentimento, necessidade e pedido.</p>
+   <label class="relf">1. O fato (o que uma câmera filmaria)<input value="${esc(RM.f)}" placeholder="você chegou 1 hora depois do combinado" oninput="RM.f=this.value"></label>
+   <p class="aglab">2. Eu me senti</p><div class="chips">${REL_SENT.map(x=>`<button class="${RM.s===x?'on':''}" onclick="RM.s='${x}';relTela()">${x}</button>`).join('')}</div>
+   <p class="aglab">3. Porque é importante pra mim</p><div class="chips">${REL_NEC.map(x=>`<button class="${RM.n===x?'on':''}" onclick="RM.n='${x}';relTela()">${x}</button>`).join('')}</div>
+   <label class="relf">4. Pedido (algo concreto que a pessoa pode fazer)<input value="${esc(RM.p)}" placeholder="me avisar quando for atrasar" oninput="RM.p=this.value"></label>
+   <button class="go qbig" onclick="relTela()">Montar mensagem</button>
+   ${pronto?`<div class="relmsg">${esc(pronto)}</div><button class="mini" style="margin-top:8px" onclick="relCopiar()">📋 Copiar</button>`:''}</section>`}
+function relCopiar(){const t=REL.ov&&REL.ov.querySelector('.relmsg');if(!t)return;try{navigator.clipboard.writeText(t.textContent).then(()=>toast('Copiado'),()=>toast('Selecione e copie o texto'))}catch(e){toast('Selecione e copie o texto')}}
+const REL_URG=['Olhar o celular da pessoa','Mandar mensagem cobrando','Olhar redes sociais','Perguntar com quem estava','Brigar ou ser irônica','Me fechar e ficar calada'];
+const REL_ACAO=['Conversar depois, do jeito CNV','Escrever e não enviar','Fazer algo por mim agora','Deixar passar','Pedir tranquilização uma vez, com calma'];
+function relCiume(){const c=REL.c;
+  if(!c)return `<section class="agcard"><h3>Ciúme agora</h3><p class="rtxt">Um passo a passo de uns 5 minutos para atravessar o ciúme sem agir no impulso. Sentir ciúme é humano; o que a gente treina é o que fazer com ele.</p><button class="go qbig" onclick="REL.c={step:0,antes:6,depois:null,fato:'',hist:'',alt:'',urg:[],acao:''};relTela()">Começar</button></section>`;
+  const term=k=>`<div class="therm"><input type="range" min="0" max="10" value="${c[k]}" oninput="REL.c.${k}=+this.value;this.nextElementSibling.textContent=this.value" aria-label="Intensidade de 0 a 10"><b>${c[k]}</b></div><div class="thl"><span>tranquila</span><span>muito forte</span></div>`;
+  let b='';
+  if(c.step===0)b=`<h3>1. Quanto ciúme agora?</h3>${term('antes')}<label class="relf">O que aconteceu? Só o fato.<textarea class="qta pq" oninput="REL.c.fato=this.value" placeholder="ex.: ele curtiu a foto de uma ex">${esc(c.fato)}</textarea></label>`;
+  else if(c.step===1)b=`<h3>2. Respire antes de pensar</h3><p class="rtxt">Inspire contando até 4 e solte contando até 6. Um minuto.</p><div class="relbig" id="relresp">60</div><p class="cen" id="relresptx">Inspire…</p>`;
+  else if(c.step===2)b=`<h3>3. Fato ou história?</h3><p class="rtxt"><b>Fato:</b> ${esc(c.fato||'(não escrito)')}</p><label class="relf">Que história a minha cabeça contou?<textarea class="qta pq" oninput="REL.c.hist=this.value" placeholder="ex.: ele ainda gosta dela">${esc(c.hist)}</textarea></label><label class="relf">Que outras 3 explicações seriam possíveis?<textarea class="qta pq" oninput="REL.c.alt=this.value" placeholder="ex.: curtiu sem pensar; foi educado; nem reparou de quem era">${esc(c.alt)}</textarea></label><p class="muted" style="font-size:12.5px">Que prova eu tenho de verdade, além do medo?</p>`;
+  else if(c.step===3)b=`<h3>4. Do que você está com vontade?</h3><div class="chips">${REL_URG.map(u=>`<button class="${c.urg.includes(u)?'on':''}" onclick="relUrg('${u}')">${u}</button>`).join('')}</div><p class="rtxt">Vontade é como onda: sobe, chega ao pico e passa. Você não precisa obedecer. Se der, espere 20 minutos antes de fazer qualquer coisa.</p><button class="mini" onclick="relPausaIni();relAba('pausa')">⏸ Esperar 20 min agora</button>`;
+  else b=`<h3>5. E agora, quanto ciúme?</h3>${term('depois')}<p class="aglab">O que você escolhe fazer?</p><div class="chips">${REL_ACAO.map(a=>`<button class="${c.acao===a?'on':''}" onclick="REL.c.acao='${a}';relTela()">${a}</button>`).join('')}</div>${/CNV/.test(c.acao)?'<p class="muted" style="font-size:12.5px">Depois, monte a mensagem na aba ✉️ Mensagem.</p>':''}`;
+  const ult=c.step>=4;
+  return `<section class="agcard">${b}<div class="agbtns" style="margin-top:12px">${c.step>1?'<button class="mini" onclick="REL.c.step--;relTela()">Voltar</button>':''}<button class="go" onclick="${ult?'relCiumeSalvar()':'relCiumeProx()'}">${ult?'Salvar':c.step===1?'Pular':'Continuar'}</button></div></section>`}
+function relUrg(u){const a=REL.c.urg,i=a.indexOf(u);i<0?a.push(u):a.splice(i,1);relTela()}
+function relCiumeProx(){const c=REL.c;c.step++;if(c.step===1)relResp();if(c.step===4&&c.depois==null)c.depois=c.antes;relTela()}
+function relResp(){clearInterval(REL.rt);const t0=Date.now();REL.rt=setInterval(()=>{const s=(Date.now()-t0)/1000,l=Math.max(0,60-Math.floor(s)),a=document.getElementById('relresp'),b=document.getElementById('relresptx');if(a)a.textContent=l;if(b)b.textContent=(s%10)<4?'Inspire…':'Solte devagar…';
+  if(l<=0){clearInterval(REL.rt);if(REL.c&&REL.c.step===1){REL.c.step=2;try{beep(880,.15)}catch(e){}relTela()}}},250)}
+function relCiumeSalvar(){const c=REL.c,R=relD();R.log.push({t:Date.now(),tipo:'ciume',antes:c.antes,depois:c.depois,fato:c.fato.trim(),hist:c.hist.trim(),alt:c.alt.trim(),urg:c.urg.slice(),acao:c.acao});const g=relXP();save();REL.c=null;
+  toast((c.antes>c.depois?'O ciúme baixou '+(c.antes-c.depois)+' pontos. ':'Registrado. ')+(g?'+'+g+' XP':''));relAba('diario')}
+function relPausaIni(){REL.fim=Date.now()+20*60000;clearInterval(REL.t);REL.t=setInterval(()=>{const l=Math.max(0,(REL.fim-Date.now())/1000),e=document.getElementById('relpz');if(e)e.textContent=fmtDur(l);
+  if(l<=0){clearInterval(REL.t);REL.fim=0;try{beep(1320,.4,.3)}catch(e){}try{falar('Os vinte minutos acabaram. Volte para a conversa com calma.',1)}catch(e){}const R=relD();R.log.push({t:Date.now(),tipo:'pausa'});relXP();save();if(REL.ov)relTela();toast('Pausa concluída. Volte com calma 💚')}},500)}
+function relPausa(){const R=relD(),fr=R.frase||'Tô ficando nervosa. Preciso de 20 minutos e volto pra gente conversar.',on=REL.fim&&REL.fim>Date.now();
+  return `<section class="agcard"><h3>Pausa de 20 minutos</h3><p class="rtxt">Quando a raiva passa de 7, a conversa só piora. Diga a frase, saia e volte na hora combinada.</p><div class="relmsg">"${esc(fr)}"</div>
+   ${on?`<div class="relbig" id="relpz">${fmtDur((REL.fim-Date.now())/1000)}</div><ol class="rtxt"><li>Mexa o corpo: caminhe, alongue, lave o rosto.</li><li>Beba água e solte o ar mais devagar do que puxa.</li><li>Evite ensaiar argumentos na cabeça: isso mantém a raiva alta.</li><li>Pense: do que eu preciso e o que vou pedir quando voltar?</li></ol><button class="mini warn" onclick="clearInterval(REL.t);REL.fim=0;relTela()">Encerrar antes</button>`
+    :'<button class="go qbig" onclick="relPausaIni();relTela()">▶ Começar a pausa</button>'}</section>`}
+function relDiario(){const L=relD().log.slice().reverse(),sem=L.filter(x=>Date.now()-x.t<7*864e5),ci=sem.filter(x=>x.tipo==='ciume'),f=v=>v.toFixed(1).replace('.',',');
+  const ma=ci.length?f(ci.reduce((s,x)=>s+x.antes,0)/ci.length):null,md=ci.length?f(ci.reduce((s,x)=>s+x.depois,0)/ci.length):null,vont=ci.reduce((s,x)=>s+(x.urg||[]).length,0);
+  return `<div class="cstat"><div><b>${ci.length}</b><span>ciúme na semana</span></div><div><b>${ma?ma+' → '+md:'—'}</b><span>antes → depois</span></div><div><b>${sem.filter(x=>x.tipo==='pausa').length}</b><span>pausas de 20 min</span></div></div>
+  ${vont?`<p class="muted" style="font-size:12.5px">Você atravessou ${vont} ${vont===1?'vontade':'vontades'} sem agir no impulso esta semana.</p>`:''}
+  ${L.length?`<ul class="hist">${L.slice(0,15).map(x=>`<li><b>${new Date(x.t).toLocaleDateString('pt-BR',{day:'numeric',month:'short'})} · ${x.tipo==='ciume'?'ciúme '+x.antes+' → '+x.depois:'pausa de 20 min'}</b><span>${x.tipo==='ciume'?[x.fato,x.alt&&'outras explicações: '+x.alt,x.acao].filter(Boolean).map(esc).join(' · ')||'Sem anotações':'Você parou e voltou com calma.'}</span></li>`).join('')}</ul>`:'<p class="muted empty">Seus registros aparecem aqui. Ver o ciúme baixando ajuda a confiar no processo.</p>'}`}
+const _vCalmaRel=vCalma;vCalma=function(){const h=_vCalmaRel();let a=h.indexOf('class="sosbtn unbtn"');if(a<0)a=h.indexOf('class="sosbtn"');if(a<0)return h;const i=h.indexOf('</button>',a);if(i<0)return h;
+  return h.slice(0,i+9)+`<button class="sosbtn unbtn" style="background:linear-gradient(135deg,#CDEFD9,var(--sf))!important" onclick="relAbrir()"><span class="unic">💬</span><div><b>Comunicação e ciúme</b><span>Programa de 8 semanas, ciúme agora, pausa de 20 min e mensagem segura</span></div></button>`+h.slice(i+9)};
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
