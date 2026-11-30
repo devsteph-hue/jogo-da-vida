@@ -3081,6 +3081,81 @@ function relDiario(){const L=relD().log.slice().reverse(),sem=L.filter(x=>Date.n
   ${L.length?`<ul class="hist">${L.slice(0,15).map(x=>`<li><b>${new Date(x.t).toLocaleDateString('pt-BR',{day:'numeric',month:'short'})} · ${x.tipo==='ciume'?'ciúme '+x.antes+' → '+x.depois:'pausa de 20 min'}</b><span>${x.tipo==='ciume'?[x.fato,x.alt&&'outras explicações: '+x.alt,x.acao].filter(Boolean).map(esc).join(' · ')||'Sem anotações':'Você parou e voltou com calma.'}</span></li>`).join('')}</ul>`:'<p class="muted empty">Seus registros aparecem aqui. Ver o ciúme baixando ajuda a confiar no processo.</p>'}`}
 const _vCalmaRel=vCalma;vCalma=function(){const h=_vCalmaRel();let a=h.indexOf('class="sosbtn unbtn"');if(a<0)a=h.indexOf('class="sosbtn"');if(a<0)return h;const i=h.indexOf('</button>',a);if(i<0)return h;
   return h.slice(0,i+9)+`<button class="sosbtn unbtn" style="background:linear-gradient(135deg,#CDEFD9,var(--sf))!important" onclick="relAbrir()"><span class="unic">💬</span><div><b>Comunicação e ciúme</b><span>Programa de 8 semanas, ciúme agora, pausa de 20 min e mensagem segura</span></div></button>`+h.slice(i+9)};
+  /* ================= EXTRAS: backup, padrões, ciclo, treinos no Calendário, revisão espaçada ================= */
+/* ---------- 1. lembrete de backup ---------- */
+const _expBk=exportData;exportData=async function(){await _expBk();S.bkUlt=dkey(new Date());save();render()};
+function lembBackup(){const u=S.bkUlt,dias=u?Math.floor((new Date(dkey(new Date())+'T12:00:00')-new Date(u+'T12:00:00'))/864e5):null;
+  if(u&&dias<7)return '';if(!u&&jDay(new Date())<3)return '';
+  return `<section class="amanha"><b>💾 ${u?'Faz '+dias+' dias sem backup':'Você ainda não fez nenhum backup'}</b><div>Tudo fica só neste celular. Salve o arquivo no iCloud Drive ou no Google Drive.</div><button class="go sm" style="margin-top:8px" onclick="exportData()">Salvar backup agora</button></section>`}
+const _vAjBk=vAjustes;vAjustes=function(){return _vAjBk().replace('Seus dados ficam só neste aparelho.',`Seus dados ficam só neste aparelho. ${S.bkUlt?'Último backup: '+new Date(S.bkUlt+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long'})+'.':'Você ainda não fez backup.'}`)};
+
+/* ---------- 3. ciclo menstrual ---------- */
+function cicloCfg(){return S.ciclo||(S.ciclo={ini:[],menst:5})}
+function cicloLen(){const I=cicloCfg().ini.slice().sort(),ds=[];for(let i=1;i<I.length;i++){const d=Math.round((new Date(I[i]+'T12:00:00')-new Date(I[i-1]+'T12:00:00'))/864e5);if(d>=20&&d<=45)ds.push(d)}const u=ds.slice(-6);return u.length?Math.round(u.reduce((s,v)=>s+v,0)/u.length):28}
+function cicloFase(k){const I=cicloCfg().ini.filter(x=>x<=k).sort();if(!I.length)return null;const L=cicloLen(),M=cicloCfg().menst||5;
+  const d=Math.round((new Date(k+'T12:00:00')-new Date(I[I.length-1]+'T12:00:00'))/864e5)+1;if(d>L+10)return null;const dd=((d-1)%L)+1;let f;
+  if(dd<=M)f=['menst','Menstruação'];else if(dd<=L-17)f=['foli','Folicular'];else if(dd<=L-12)f=['ovu','Ovulação'];else if(dd>L-7)f=['tpm','Pré-menstrual'];else f=['lut','Lútea'];
+  return {dia:d,L,id:f[0],n:f[1],ret:f[0]==='tpm'||f[0]==='menst'}}
+function cicloAdd(k){const C=cicloCfg();if(!C.ini.includes(k))C.ini.push(k);C.ini.sort();save();toast('Registrado');render()}
+function cicloDesfaz(){const C=cicloCfg();C.ini.sort();C.ini.pop();save();render()}
+function vCiclo(){const C=cicloCfg(),F=cicloFase(dkey(new Date())),L=cicloLen(),I=C.ini.slice().sort(),ult=I[I.length-1];let prox='';if(ult){const p=new Date(ult+'T12:00:00');p.setDate(p.getDate()+L);prox=p.toLocaleDateString('pt-BR',{day:'numeric',month:'short'})}
+  const dica={menst:'A energia pode cair. Treine normal se estiver bem; diminua a carga se precisar.',foli:'Fase em que muitas mulheres sentem mais energia: boa para tentar progredir nas cargas.',ovu:'A energia costuma estar alta.',lut:'Fome e cansaço podem aumentar. Proteína e sono ajudam.',tpm:'Retenção de líquido é comum: peso, cintura e culote sobem um pouco sem ser gordura. Irritação e sensibilidade também podem aumentar.'};
+  const f=x=>new Date(x+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+  return `<section class="agcard" style="margin-top:14px"><h3>🩸 Ciclo</h3>${F?`<p style="margin:0;font-size:18px;font-weight:800">${F.n} · dia ${F.dia}</p><p class="rtxt">${dica[F.id]}</p>`:`<p class="rtxt">${I.length?'Passou da data prevista. Registre quando a menstruação vier.':'Registre o primeiro dia da menstruação para o app estimar as fases.'}</p>`}
+   <button class="go" onclick="cicloAdd(dkey(new Date()))">Minha menstruação começou hoje</button>
+   <label class="relf">Ou escolha a data<input type="date" onchange="if(this.value)cicloAdd(this.value)"></label>
+   ${I.length?`<p class="muted" style="font-size:12.5px;margin:8px 0 0">Ciclo médio: ${L} dias${prox?' · próxima prevista por volta de '+prox:''}. Últimos inícios: ${I.slice(-4).reverse().map(f).join(', ')}. <button class="lnk" onclick="cicloDesfaz()">desfazer o último</button></p>`:''}
+   <p class="muted" style="font-size:12px;margin:8px 0 0">Para comparar medidas, meça sempre na mesma fase, de preferência alguns dias depois que a menstruação termina. As fases são uma estimativa; se o ciclo for muito irregular ou a TPM muito forte, vale conversar com a ginecologista.</p></section>`}
+const _vCorpoCi=vCorpo;vCorpo=function(){let h=_vCorpoCi();const B=S.body.slice().sort((a,b)=>a.date<b.date?-1:1),u=B[B.length-1],F=u&&cicloFase(u.date);
+  if(F&&F.ret){const j=h.indexOf('<section class="chart">'),n=`<p class="cgd">💧 Sua última medição (${new Date(u.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short'})}) foi na fase de ${F.n.toLowerCase()}: peso, cintura e culote podem estar um pouco acima por retenção de líquido.</p>`;if(j>=0)h=h.slice(0,j)+n+h.slice(j)}
+  return h+vCiclo()};
+
+/* ---------- 2. padrões cruzados ---------- */
+function padroes(){const out=[],dias=[];for(let i=1;i<=60;i++){const d=new Date();d.setDate(d.getDate()-i);dias.push(dkey(d))}
+  const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null,f1=v=>v.toFixed(1).replace('.',','),hum=k=>((S.mood||{})[k]||{}).m;
+  const ep={};for(const x of (S.rel&&S.rel.log)||[])if(x.tipo==='ciume'){const k=dkey(new Date(x.t));ep[k]=(ep[k]||0)+1}for(const x of (S.calm&&S.calm.log)||[]){const k=dkey(new Date(x.t));ep[k]=(ep[k]||0)+1}
+  const sc=[],sn=[];for(const k of dias){const n=nightMin(k);if(n==null)continue;(ep[k]?sc:sn).push(n)}
+  if(sc.length>=3&&sn.length>=5){const a=avg(sc),b=avg(sn);out.push(['☾',b-a>=30?`Nos dias com crise de ciúme ou raiva, você tinha dormido em média ${fmtHm(a)}; nos outros dias, ${fmtHm(b)}. Dormir bem é uma das suas melhores proteções.`:`O sono foi parecido nos dias com e sem crise (${fmtHm(a)} e ${fmtHm(b)}): o gatilho parece ser outro.`])}
+  const mt=[],mn=[];for(const k of dias){const m=hum(k);if(!m)continue;(S.history.some(w=>dkey(new Date(w.at))===k)?mt:mn).push(m)}
+  if(mt.length>=4&&mn.length>=4){const a=avg(mt),b=avg(mn);if(a-b>=.3)out.push(['💪',`Nos dias com treino, seu humor médio foi ${f1(a)} de 5; nos dias sem treino, ${f1(b)}.`])}
+  const m7=[],m6=[];for(const k of dias){const m=hum(k),n=nightMin(k);if(!m||n==null)continue;if(n>=420)m7.push(m);else if(n<360)m6.push(m)}
+  if(m7.length>=3&&m6.length>=3){const a=avg(m7),b=avg(m6);if(a-b>=.3)out.push(['🙂',`Depois de noites com 7 h ou mais, seu humor foi ${f1(a)}; depois de menos de 6 h, ${f1(b)}.`])}
+  const p8=[],p4=[];for(const k of dias){const m=hum(k),p=(S.days[k]||{}).passos;if(!m||!p)continue;if(p>=8000)p8.push(m);else if(p<5000)p4.push(m)}
+  if(p8.length>=3&&p4.length>=3){const a=avg(p8),b=avg(p4);if(a-b>=.3)out.push(['👟',`Nos dias com 8 mil passos ou mais, seu humor foi ${f1(a)}; com menos de 5 mil, ${f1(b)}.`])}
+  const fs=Object.keys(ep).filter(k=>dias.includes(k)).map(k=>cicloFase(k)).filter(Boolean);
+  if(fs.length>=4){const t=fs.filter(f=>f.id==='tpm').length/fs.length;if(t>=.4)out.push(['🩸',`${Math.round(t*100)}% das suas crises aconteceram na fase pré-menstrual. Nessa semana, vale usar a pausa de 20 minutos mais cedo e se cuidar mais.`])}
+  return out}
+function vPadroes(){const P=padroes();return `<section class="agcard"><h3>🔎 O que seus dados mostram</h3>${P.length?`<ul class="relal">${P.map(([i,t])=>`<li class="ok">${i} ${esc(t)}</li>`).join('')}</ul>`:'<p class="rtxt">Ainda não há dados suficientes. Continue marcando sono, humor (a reflexão da noite na aba Hoje), treinos, passos e o diário de ciúme e raiva. Em algumas semanas aparecem os primeiros padrões.</p>'}<p class="muted" style="font-size:12px;margin:8px 0 0">Padrões mostram relação, não certeza de causa. Use como pista, não como regra.</p></section>`}
+const _vTrajP=vTraj;vTraj=function(){return vPadroes()+_vTrajP()};
+const _relDiarioP=relDiario;relDiario=function(){return _relDiarioP()+vPadroes()};
+
+/* ---------- 4. treinos no Calendário do iPhone ---------- */
+function treinoICS(hora){const z=n=>String(n).padStart(2,'0'),now=new Date(),stamp=now.getUTCFullYear()+z(now.getUTCMonth()+1)+z(now.getUTCDate())+'T'+z(now.getUTCHours())+z(now.getUTCMinutes())+'00Z',[h,m]=hora.split(':').map(Number),ate=h27().viagem.replace(/-/g,'');
+  const ev=Object.entries(H27DIA).map(([dw,X])=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+((+dw-d.getDay()+7)%7));const ds=d.getFullYear()+z(d.getMonth()+1)+z(d.getDate());const fim=new Date(d);fim.setHours(h,m+60);
+    return `BEGIN:VEVENT\r\nUID:treino-${X}@jogo-da-vida\r\nDTSTAMP:${stamp}\r\nDTSTART:${ds}T${z(h)}${z(m)}00\r\nDTEND:${ds}T${z(fim.getHours())}${z(fim.getMinutes())}00\r\nRRULE:FREQ=WEEKLY;UNTIL=${ate}T235959\r\nSUMMARY:Treino ${X} em casa\r\nDESCRIPTION:${H27[X][0].split(' · ').slice(1).join(' - ').replace(/[,;]/g,' ')}\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Hora do Treino ${X}\r\nTRIGGER:-PT10M\r\nEND:VALARM\r\nEND:VEVENT`}).join('\r\n');
+  return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Jogo da Vida//PT-BR\r\nCALSCALE:GREGORIAN\r\n${ev}\r\nEND:VCALENDAR\r\n`}
+async function treinoCal(){const file=new File([treinoICS(h27().hora||'19:05')],'treinos.ics',{type:'text/calendar'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Treinos'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='treinos.ics';document.body.appendChild(a);a.click();a.remove();toast('Abra o arquivo para adicionar ao Calendário')}
+const _vCasa27Cal=vCasa27;vCasa27=function(){const h=_vCasa27Cal();if(!h27().on)return h;const i=h.lastIndexOf('</section>');if(i<0)return h;
+  return h.slice(0,i)+`<div class="rset"><label>Horário do treino <input type="time" value="${h27().hora||'19:05'}" onchange="h27().hora=this.value;save()"></label><button class="mini" onclick="treinoCal()">📅 Pôr no Calendário</button></div>`+h.slice(i)};
+
+/* ---------- 5. concurso: revisão espaçada + contagem regressiva ---------- */
+function qzDueN(){const D=S.quiz;if(!D||!D.rev)return 0;const t=dkey(new Date());return Object.values(D.rev).filter(r=>r.prox<=t).length}
+const _qzRespRev=qzResponde;qzResponde=function(j){const R=QZS.r,q=R&&R.qs[R.k];if(!q||R.resp!=null)return _qzRespRev(j);const ok=j===q.c;_qzRespRev(j);
+  const D=qzDados();D.rev=D.rev||{};const em=n=>{const d=new Date();d.setDate(d.getDate()+n);return dkey(d)};
+  if(!ok)D.rev[q.i]={n:0,prox:em(1)};else if(D.rev[q.i]){const n=D.rev[q.i].n+1;if(n>=4)delete D.rev[q.i];else D.rev[q.i]={n,prox:em([1,3,7,15][n])}}save()};
+const _qzSortRev=qzSortear;qzSortear=function(mat,n){if(mat==='rev'){const D=qzDados(),t=dkey(new Date()),A=QALL();return Object.keys(D.rev||{}).map(Number).filter(i=>i<A.length&&D.rev[i].prox<=t).sort(()=>Math.random()-.5).slice(0,n)}return _qzSortRev(mat,n)};
+const _qzMenuRev=qzMenu;qzMenu=function(){_qzMenuRev();const box=QZS.ov&&QZS.ov.querySelector('#qbox');if(!box)return;const D=qzDados(),n=qzDueN(),tot=Object.keys(D.rev||{}).length;let cd='';
+  if(D.prova){const f=Math.ceil((new Date(D.prova+'T12:00:00')-new Date(dkey(new Date())+'T12:00:00'))/864e5);cd=f>0?`<b>⏳ Faltam ${f} dias para a prova</b>`:f===0?'<b>🍀 A prova é hoje! Você se preparou.</b>':''}
+  const h2=box.querySelector('h2');if(h2)h2.insertAdjacentHTML('afterend',`<div class="qreais" style="margin:8px 0 12px">${cd}<label class="qlab">Data da prova<input type="date" value="${D.prova||''}" onchange="qzDados().prova=this.value;save();qzMenu()"></label>
+   ${n?`<button class="go qbig" onclick="qzComecar('rev')">🔁 Revisão de hoje (${n})</button>`:`<p class="muted" style="font-size:12.5px;margin:6px 0 0">${tot?'Nada para revisar hoje ✓ · '+tot+' em revisão':'As questões que você errar voltam para revisão em 1, 3, 7 e 15 dias.'}</p>`}</div>`)};
+
+/* ---------- avisos na aba Hoje ---------- */
+const _vHojeX=vHoje;vHoje=function(){let h=_vHojeX();const vd=viewDate();if(dkey(vd)!==dkey(new Date()))return h;let t=lembBackup();const n=qzDueN();
+  if(n)t+=`<section class="amanha"><b>🔁 ${n} ${n===1?'questão':'questões'} para revisar hoje</b><div>Revisão espaçada do concurso: rapidinho e fixa de vez.</div><button class="go sm" style="margin-top:8px" onclick="quizAbrir();qzComecar('rev')">Revisar agora</button></section>`;
+  const F=cicloFase(dkey(vd));if(F&&F.id==='tpm')t+=`<section class="amanha" style="background:#F9D3DE"><b>🩸 Fase pré-menstrual</b><div>Retenção e irritação podem aumentar. Pegue leve com você e use a pausa de 20 min mais cedo.</div></section>`;
+  if(!t)return h;const j=h.indexOf('<ol class="tl');return j<0?h:h.slice(0,j)+t+h.slice(j)};
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
