@@ -3163,6 +3163,91 @@ document.addEventListener('focusout',e=>{const t=e.target;if(t&&t._pend){t._pend
 // "Pôr no Calendário" logo abaixo do botão Começar Treino
 const _vCasa27Mv=vCasa27;vCasa27=function(){let h=_vCasa27Mv();const a=h.indexOf('<div class="rset"><label>Horário do treino');if(a<0)return h;const b=h.indexOf('</div>',a)+6,cal=h.slice(a,b);h=h.slice(0,a)+h.slice(b);
   const j=h.indexOf('<details class="pall">');return j<0?h:h.slice(0,j)+cal.replace('class="rset"','class="rset" style="background:var(--sf2);border-radius:14px;padding:8px 10px;margin-bottom:8px"')+h.slice(j)};
+  /* ================= FEIRA DA SEMANA E PRATOS FÁCEIS (sub-aba de "Em casa") ================= */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.fecat{margin:8px 0 2px;font-size:12.5px;font-weight:800;color:var(--mu)}
+.ferec{background:var(--sf);border:2px solid var(--ln);border-radius:14px;padding:10px 12px;margin-bottom:8px}.ferec.on{border:2.5px solid var(--ol);box-shadow:var(--sh)}
+.ferec b{font-size:14.5px}.ferec small{display:block;color:var(--mu);font-size:12px}.fefalta{color:var(--bad);font-weight:800}
+.felist{list-style:none;padding:0;margin:6px 0 0}.felist li{display:grid;grid-template-columns:28px 1fr 92px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--ln);font-size:13.5px}
+.felist li.ok span{text-decoration:line-through;opacity:.55}.felist input{width:100%;font-size:14px;padding:6px;text-align:right}
+.fechk{width:26px;height:26px;border-radius:8px;border:2.5px solid var(--ol);background:var(--sf);font-weight:900}.felist li.ok .fechk{background:var(--mi);color:#fff}
+.feqt{display:flex;align-items:center;gap:6px}.feqt button{width:30px;height:30px;border-radius:9px;background:var(--sf2);border:2px solid var(--ol);font-weight:900}
+.feinp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.feinp label{display:flex;flex-direction:column;font-size:12px;font-weight:800;color:var(--mu);gap:4px}.feinp input{font-size:16px;width:100%}
+.subsw button{font-size:13px;padding:10px 4px}
+</style>`);
+// [nome, unidade de compra, categoria, quanto costuma custar em relação aos outros: 1 barato, 3 mais caro]
+const FI={ovo:['Ovos','cartela de 30','Proteína',1],frango:['Coxa e sobrecoxa','kg','Proteína',1],peito:['Peito de frango','kg','Proteína',2],carne:['Carne moída','kg','Proteína',3],figado:['Fígado','kg','Proteína',1],sardinha:['Sardinha em lata','lata','Proteína',1],atum:['Atum em lata','lata','Proteína',2],leite:['Leite','litro','Proteína',1],iogurte:['Iogurte natural','pote','Proteína',2],
+ arroz:['Arroz','pacote 1 kg','Carboidrato',1],feijao:['Feijão','pacote 1 kg','Carboidrato',1],flocao:['Flocão (cuscuz)','pacote 500 g','Carboidrato',1],macaxeira:['Macaxeira','kg','Carboidrato',1],batatadoce:['Batata-doce','kg','Carboidrato',1],pao:['Pão','pacote com 10','Carboidrato',2],tapioca:['Goma de tapioca','pacote 500 g','Carboidrato',1],aveia:['Aveia','pacote 500 g','Carboidrato',2],macarrao:['Macarrão','pacote 500 g','Carboidrato',1],
+ banana:['Banana','dúzia','Frutas e verduras',1],fruta:['Fruta da estação','kg','Frutas e verduras',1],tomate:['Tomate','kg','Frutas e verduras',2],cebola:['Cebola','kg','Frutas e verduras',1],cenoura:['Cenoura','kg','Frutas e verduras',1],abobora:['Abóbora','kg','Frutas e verduras',1],chuchu:['Chuchu','kg','Frutas e verduras',1],verdura:['Verdura (alface, couve)','maço','Frutas e verduras',1],
+ pasta:['Pasta de amendoim','pote','Extras',3]};
+// e = ingrediente: quanto de 1 unidade de compra vai por porção
+const FR=[
+ {id:'cuscuz_ovo',n:'Cuscuz com ovo',t:'cafe',e:{flocao:.12,ovo:.067},op:['tomate'],min:15,p:1,yt:'cuscuz com ovo facil',pa:['Hidrate o flocão com água e uma pitada de sal por 10 minutos.','Cozinhe na cuscuzeira por uns 10 minutos.','Enquanto isso, faça 2 ovos mexidos ou cozidos.']},
+ {id:'mingau',n:'Mingau de aveia com banana',t:'cafe',e:{aveia:.08,leite:.25,banana:.083},op:['pasta'],min:10,p:.5,yt:'mingau de aveia com banana facil',pa:['Leve ao fogo 1 copo de leite com 4 colheres de aveia, mexendo.','Quando engrossar, junte a banana amassada.','Se tiver, finalize com 1 colher de pasta de amendoim.']},
+ {id:'pao_ovo',n:'Pão com ovo mexido',t:'cafe',e:{pao:.2,ovo:.067},op:['tomate'],min:10,p:1,yt:'ovo mexido cremoso facil',pa:['Bata 2 ovos com uma pitada de sal.','Mexa em fogo baixo até ficar cremoso.','Sirva com 2 pães.']},
+ {id:'tapioca_ovo',n:'Tapioca com ovo',t:'cafe',e:{tapioca:.12,ovo:.067},op:['tomate'],min:10,p:1,yt:'tapioca com ovo recheio',pa:['Espalhe a goma na frigideira quente, sem óleo.','Quando soltar, vire e recheie com 2 ovos mexidos.','Dobre e sirva.']},
+ {id:'iog_aveia',n:'Iogurte com aveia e fruta',t:'cafe',e:{iogurte:1,aveia:.06,fruta:.15},op:['pasta'],min:3,p:.5,yt:'iogurte com aveia e frutas',pa:['Coloque o iogurte numa tigela.','Junte 3 colheres de aveia e a fruta picada.']},
+ {id:'frango_arroz',n:'Frango desfiado com arroz e feijão',t:'prato',e:{frango:.2,arroz:.08,feijao:.06},op:['cenoura','verdura','tomate'],min:40,p:1.5,yt:'frango desfiado na panela de pressao',pa:['Tempere o frango com alho e sal e cozinhe na pressão por 20 minutos.','Desfie e refogue com cebola e tomate, se tiver.','Sirva com arroz, feijão e salada.']},
+ {id:'carne_cenoura',n:'Carne moída com cenoura, arroz e feijão',t:'prato',e:{carne:.13,cenoura:.08,arroz:.08,feijao:.06},op:['tomate','cebola'],min:25,p:1.5,yt:'carne moida com cenoura ralada',pa:['Refogue alho e cebola, junte a carne e deixe dourar.','Acrescente a cenoura ralada e o tomate e cozinhe por 10 minutos.','Sirva com arroz e feijão.']},
+ {id:'figado',n:'Fígado acebolado com arroz e feijão',t:'prato',e:{figado:.13,cebola:.1,arroz:.08,feijao:.06},op:['verdura'],min:20,p:1.5,yt:'figado acebolado macio',pa:['Corte o fígado em tiras e tempere com alho e sal.','Frite em fogo alto, 2 a 3 minutos de cada lado, para não endurecer.','Junte a cebola em rodelas até murchar. Sirva com arroz e feijão.']},
+ {id:'sardinha_cuscuz',n:'Cuscuz com sardinha e tomate',t:'prato',e:{flocao:.15,sardinha:1,tomate:.1},op:['cebola'],min:20,p:1.5,yt:'cuscuz com sardinha',pa:['Faça o cuscuz como de costume.','Refogue cebola e tomate e junte a sardinha escorrida.','Misture ao cuscuz ou sirva por cima.']},
+ {id:'omelete',n:'Omelete de legumes com macaxeira',t:'prato',e:{ovo:.1,macaxeira:.2},op:['tomate','cebola','cenoura'],min:30,p:1.5,yt:'omelete de legumes facil',pa:['Cozinhe a macaxeira na pressão por uns 15 minutos.','Bata 3 ovos com sal e os legumes picados.','Doure a omelete dos dois lados em fogo baixo.']},
+ {id:'atum_macarrao',n:'Macarrão com atum e tomate',t:'prato',e:{macarrao:.2,atum:1,tomate:.15},op:['cebola'],min:20,p:1.5,yt:'macarrao com atum e tomate',pa:['Cozinhe 100 g de macarrão.','Refogue alho, cebola e tomate picado até virar molho.','Junte o atum escorrido e misture com o macarrão.']},
+ {id:'frango_assado',n:'Sobrecoxa assada com batata-doce e abóbora',t:'prato',e:{frango:.25,batatadoce:.2,abobora:.15},op:['verdura'],min:50,p:1.5,yt:'sobrecoxa assada com batata doce',pa:['Tempere a sobrecoxa sem pele com alho, sal e colorau.','Coloque na assadeira com a batata-doce e a abóbora em pedaços.','Asse a 200 °C por uns 40 minutos, virando na metade.']},
+ {id:'ovo_feijao',n:'Arroz, feijão, ovo e salada',t:'prato',e:{arroz:.08,feijao:.06,ovo:.067,verdura:.25},op:['tomate'],min:15,p:1,yt:'ovo frito perfeito',pa:['Esquente o arroz e o feijão da marmita.','Frite ou cozinhe 2 ovos.','Monte a salada com a verdura e o tomate.']},
+ {id:'frango_cuscuz',n:'Cuscuz com frango desfiado',t:'prato',e:{flocao:.15,frango:.15},op:['tomate','cebola'],min:30,p:1.5,yt:'cuscuz recheado com frango',pa:['Use o frango desfiado da marmita ou cozinhe na pressão.','Refogue o frango com cebola e tomate.','Sirva com o cuscuz quentinho.']},
+ {id:'escondidinho',n:'Escondidinho de macaxeira com carne moída',t:'prato',e:{macaxeira:.25,carne:.13},op:['cebola','tomate','leite'],min:45,p:1.5,yt:'escondidinho de macaxeira com carne moida',pa:['Cozinhe a macaxeira e amasse com um pouco de leite e sal.','Refogue a carne moída com cebola e tomate.','Monte em camadas (carne embaixo, purê em cima) e leve ao forno por 15 minutos.']},
+ {id:'chuchu_frango',n:'Frango com chuchu e arroz',t:'prato',e:{frango:.2,chuchu:.15,arroz:.08},op:['cenoura','cebola'],min:35,p:1.5,yt:'frango com chuchu refogado',pa:['Refogue o frango em pedaços com alho e cebola até dourar.','Junte o chuchu em cubos e um pouco de água e cozinhe por 15 minutos.','Sirva com arroz.']}];
+function feD(){return S.feira||(S.feira={tenho:[],preco:{},orc:150,nc:7,nr:14,plano:null,comprado:{}})}
+const FE={modo:'cozinhar',aberta:null};
+const pTxt=p=>p===.5?'½':String(p).replace('.',',');
+function feCard(r,falta){const on=FE.aberta===r.id;
+  return `<div class="ferec ${on?'on':''}"><div onclick="FE.aberta=${on?'null':`'${r.id}'`};render()" style="cursor:pointer"><b>${esc(r.n)}</b><small>⏱ ${r.min} min · 🍗 ${pTxt(r.p)} ${r.p>1?'porções':'porção'} de proteína${falta&&falta.length?` · <span class="fefalta">falta: ${falta.map(i=>esc(FI[i][0])).join(', ')}</span>`:''}</small></div>
+   ${on?`<p class="rtxt" style="margin-top:6px"><b>Ingredientes:</b> ${Object.keys(r.e).map(i=>esc(FI[i][0])).join(', ')}${r.op.length?' · opcionais: '+r.op.map(i=>esc(FI[i][0])).join(', '):''} · sal, óleo, alho e temperos</p><ol class="rtxt">${r.pa.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><a class="yt" style="margin:0" href="https://www.youtube.com/results?search_query=${encodeURIComponent(r.yt)}" target="_blank" rel="noopener">▶ Ver vídeo</a>`:''}</div>`}
+function feTenho(id){const D=feD(),i=D.tenho.indexOf(id);i<0?D.tenho.push(id):D.tenho.splice(i,1);save();render()}
+function feChips(){const D=feD(),cats=[...new Set(Object.values(FI).map(x=>x[2]))];
+  return cats.map(c=>`<p class="fecat">${c}</p><div class="chips">${Object.entries(FI).filter(([,x])=>x[2]===c).map(([id,x])=>`<button class="${D.tenho.includes(id)?'on':''}" onclick="feTenho('${id}')">${esc(x[0])}</button>`).join('')}</div>`).join('')}
+function feCozinhar(){const D=feD(),T=new Set(D.tenho);const R=FR.map(r=>({r,f:Object.keys(r.e).filter(i=>!T.has(i))})).sort((a,b)=>a.f.length-b.f.length||b.r.p-a.r.p);const g=n=>R.filter(x=>x.f.length===n),ja=g(0),um=g(1),dois=g(2);
+  return `<section class="agcard"><h3>O que eu tenho em casa</h3><p class="muted" style="font-size:12.5px;margin:0">Toque no que você tem. Sal, óleo, alho e temperos eu já considero.</p>${feChips()}<button class="reset" onclick="feD().tenho=[];save();render()">Limpar seleção</button></section>
+  ${D.tenho.length?`<h2 class="sh">✅ Dá para fazer agora (${ja.length})</h2>${ja.length?ja.map(x=>feCard(x.r)).join(''):'<p class="muted empty">Ainda nada completo. Veja abaixo o que falta pouco.</p>'}
+  ${um.length?`<h2 class="sh">Falta só 1 item</h2>${um.map(x=>feCard(x.r,x.f)).join('')}`:''}${dois.length?`<h2 class="sh">Faltam 2 itens</h2>${dois.map(x=>feCard(x.r,x.f)).join('')}`:''}`:'<p class="muted empty">Marque o que você tem para ver as receitas.</p>'}`}
+function feQtd(id,need){const u=FI[id][1];if(u==='kg'||u==='litro')return Math.max(.5,Math.ceil(need*2-.05)/2);return Math.max(1,Math.ceil(need-.05))}
+function feLista(plano){const D=feD(),T=new Set(D.tenho),need={};for(const [rid,n] of plano){const r=FR.find(x=>x.id===rid);if(!r)continue;for(const i in r.e)if(!T.has(i))need[i]=(need[i]||0)+r.e[i]*n}
+  return Object.keys(need).map(id=>{const q=feQtd(id,need[id]),pr=D.preco[id];return {id,q,pr:pr!=null?+pr:null,custo:pr!=null?q*pr:null}})}
+function feTotal(L){return {t:L.reduce((s,x)=>s+(x.custo||0),0),sem:L.filter(x=>x.custo==null).length}}
+function feCustoP(r){const D=feD(),T=new Set(D.tenho);let s=0;for(const i in r.e){if(T.has(i))continue;const p=D.preco[i];s+=r.e[i]*(p!=null?+p:FI[i][3]*6)}return s}
+function feMontar(){const D=feD();
+  const pick=(tipo,k,N)=>{if(!N)return [];const C=FR.filter(r=>r.t===tipo).sort((a,b)=>feCustoP(a)-feCustoP(b)),es=[],prot=new Set();
+    for(const r of C){const main=Object.keys(r.e).find(i=>FI[i][2]==='Proteína')||r.id;if(prot.has(main))continue;es.push(r);prot.add(main);if(es.length>=k)break}
+    if(!es.length)return [];const base=Math.floor(N/es.length);let resto=N-base*es.length;return es.map(r=>[r.id,base+(resto-->0?1:0)]).filter(x=>x[1]>0)};
+  const P=[...pick('cafe',2,+D.nc||0),...pick('prato',4,+D.nr||0)];
+  for(let it=0;it<8;it++){const {t}=feTotal(feLista(P));if(!D.orc||t<=D.orc)break;const cp=x=>feCustoP(FR.find(r=>r.id===x[0]));
+    const ps=P.filter(x=>FR.find(r=>r.id===x[0]).t==='prato').sort((a,b)=>cp(b)-cp(a));if(!ps.length)break;const caro=ps[0],usados=new Set(P.map(x=>x[0]));
+    const alt=FR.filter(r=>r.t==='prato'&&!usados.has(r.id)&&feCustoP(r)<cp(caro)).sort((a,b)=>feCustoP(a)-feCustoP(b))[0];if(!alt)break;caro[0]=alt.id}
+  D.plano=P;D.comprado={};save();render()}
+function fePlanoQ(i,d){const D=feD();D.plano[i][1]=Math.max(0,D.plano[i][1]+d);if(!D.plano[i][1])D.plano.splice(i,1);save();render()}
+function fePlanoAdd(rid){if(!rid)return;const D=feD();D.plano=D.plano||[];const x=D.plano.find(p=>p[0]===rid);x?x[1]++:D.plano.push([rid,1]);save();render()}
+function fePreco(id,v){const D=feD();v=String(v).replace(',','.').replace(/[^\d.]/g,'');if(v==='')delete D.preco[id];else D.preco[id]=+v;save();render()}
+function feComprei(id){const D=feD();D.comprado[id]=!D.comprado[id];save();render()}
+function feFeira(){const D=feD(),brl=v=>'R$ '+v.toFixed(2).replace('.',',');
+  let h=`<section class="agcard"><h3>Feira da semana</h3><p class="muted" style="font-size:12.5px;margin:0">Diga quanto pode gastar e quantas refeições quer planejar. O app escolhe pratos baratos com proteína e monta a lista, sem incluir o que você já tem em casa (marque em "O que cozinhar").</p>
+   <div class="feinp" style="margin-top:8px"><label>Posso gastar (R$)<input inputmode="decimal" value="${D.orc||''}" onchange="feD().orc=+String(this.value).replace(',','.')||0;save()"></label><label>Cafés<input type="number" min="0" value="${D.nc}" onchange="feD().nc=+this.value||0;save()"></label><label>Almoços e jantares<input type="number" min="0" value="${D.nr}" onchange="feD().nr=+this.value||0;save()"></label></div>
+   <button class="go qbig" onclick="feMontar()">🛒 Montar feira</button></section>`;
+  if(!D.plano)return h;
+  const L=feLista(D.plano),{t,sem}=feTotal(L),cats=[...new Set(L.map(x=>FI[x.id][2]))],ref=D.plano.reduce((s,x)=>s+x[1],0),pr=D.plano.reduce((s,[rid,n])=>s+n*((FR.find(r=>r.id===rid)||{p:0}).p),0);
+  h+=`<section class="agcard"><h3>Cardápio</h3>${D.plano.map(([rid,n],i)=>{const r=FR.find(x=>x.id===rid);return r?`<div class="ferec"><div class="feqt"><div style="flex:1"><b>${esc(r.n)}</b><small>${r.t==='cafe'?'Café':'Almoço/jantar'} · ${pTxt(r.p)} de proteína por porção</small></div><button onclick="fePlanoQ(${i},-1)">−</button><b>${n}×</b><button onclick="fePlanoQ(${i},1)">+</button></div></div>`:''}).join('')}
+   <select class="ftsel" onchange="fePlanoAdd(this.value)"><option value="">+ Adicionar prato…</option>${FR.map(r=>`<option value="${r.id}">${esc(r.n)}</option>`).join('')}</select>
+   <p class="muted" style="font-size:12.5px;margin:6px 0 0">${ref} refeições · média de ${ref?pTxt(Math.round(pr/ref*10)/10):0} porção de proteína por refeição. Complete o dia com leite, iogurte ou ovos para chegar à meta.</p></section>
+  <section class="agcard"><h3>Lista de compras</h3>${cats.map(c=>`<p class="fecat">${c}</p><ul class="felist">${L.filter(x=>FI[x.id][2]===c).map(x=>{const u=FI[x.id][1],qt=(u==='kg'||u==='litro')?`${String(x.q).replace('.',',')} ${u==='kg'?'kg':x.q>1?'litros':'litro'}`:`${x.q} × ${u}`;
+     return `<li class="${D.comprado[x.id]?'ok':''}"><button class="fechk" onclick="feComprei('${x.id}')">${D.comprado[x.id]?'✓':''}</button><span><b>${esc(FI[x.id][0])}</b> · ${qt}${x.custo!=null?` = ${brl(x.custo)}`:''}</span><input inputmode="decimal" placeholder="R$ / ${esc(u)}" value="${x.pr!=null?String(x.pr).replace('.',','):''}" onchange="fePreco('${x.id}',this.value)"></li>`}).join('')}</ul>`).join('')}
+   <div class="agbar" style="margin-top:12px"><i style="width:${D.orc?Math.min(100,Math.round(t/D.orc*100)):0}%;background:${D.orc&&t>D.orc?'var(--bad)':'var(--mi)'}"></i></div>
+   <p style="margin:6px 0 0;font-weight:800">${brl(t)}${D.orc?' de '+brl(D.orc):''}${D.orc&&t>D.orc?' · passou '+brl(t-D.orc):''}</p>
+   <p class="muted" style="font-size:12px;margin:4px 0 0">${sem?`${sem} ${sem===1?'item ainda sem preço':'itens ainda sem preço'}: anote o preço (por ${'unidade de compra'}) na feira e o total se ajusta. O app guarda e usa nas próximas semanas.`:'Preços que você anotou. Se mudarem, é só editar.'}</p>
+   ${D.orc&&t>D.orc?'<button class="mini" style="margin-top:8px" onclick="feMontar()">Tentar caber no orçamento</button>':''}</section>`;
+  return h}
+function vFeira(){return `<header class="ph"><h1>Feira e pratos</h1><div class="seg">${[['cozinhar','O que cozinhar'],['feira','Feira da semana']].map(([k,n])=>`<button class="${FE.modo===k?'on':''}" onclick="FE.modo='${k}';render()">${n}</button>`).join('')}</div></header>${FE.modo==='feira'?feFeira():feCozinhar()}`}
+casaSw=function(){return `<div class="subsw">${[['agachar','🏋️ 60'],['pompo','🌸 Pompo'],['comida','🍳 Comida'],['feira','🛒 Feira']].map(([k,n])=>`<button class="${CASA_SUB===k?'on':''}" onclick="CASA_SUB='${k}';render()">${n}</button>`).join('')}</div>`};
+const _vAgacharF=vAgachar;vAgachar=function(){return CASA_SUB==='feira'?casaSw()+vFeira():_vAgacharF()};
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
