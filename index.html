@@ -3156,6 +3156,13 @@ const _vHojeX=vHoje;vHoje=function(){let h=_vHojeX();const vd=viewDate();if(dkey
   if(n)t+=`<section class="amanha"><b>🔁 ${n} ${n===1?'questão':'questões'} para revisar hoje</b><div>Revisão espaçada do concurso: rapidinho e fixa de vez.</div><button class="go sm" style="margin-top:8px" onclick="quizAbrir();qzComecar('rev')">Revisar agora</button></section>`;
   const F=cicloFase(dkey(vd));if(F&&F.id==='tpm')t+=`<section class="amanha" style="background:#F9D3DE"><b>🩸 Fase pré-menstrual</b><div>Retenção e irritação podem aumentar. Pegue leve com você e use a pausa de 20 min mais cedo.</div></section>`;
   if(!t)return h;const j=h.indexOf('<ol class="tl');return j<0?h:h.slice(0,j)+t+h.slice(j)};
+  /* ---------- ajustes: datas no iPhone e botão do Calendário mais visível ---------- */
+// datas e horas: só registra quando o seletor fecha (antes, cada giro da roda já salvava e fechava o seletor)
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&/^(date|time|month)$/.test(t.type)&&document.activeElement===t&&!t._solta){e.stopPropagation();t._pend=1}},true);
+document.addEventListener('focusout',e=>{const t=e.target;if(t&&t._pend){t._pend=0;t._solta=1;t.dispatchEvent(new Event('change',{bubbles:true}));t._solta=0}},true);
+// "Pôr no Calendário" logo abaixo do botão Começar Treino
+const _vCasa27Mv=vCasa27;vCasa27=function(){let h=_vCasa27Mv();const a=h.indexOf('<div class="rset"><label>Horário do treino');if(a<0)return h;const b=h.indexOf('</div>',a)+6,cal=h.slice(a,b);h=h.slice(0,a)+h.slice(b);
+  const j=h.indexOf('<details class="pall">');return j<0?h:h.slice(0,j)+cal.replace('class="rset"','class="rset" style="background:var(--sf2);border-radius:14px;padding:8px 10px;margin-bottom:8px"')+h.slice(j)};
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
