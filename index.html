@@ -3256,6 +3256,52 @@ const _feMontarE=feMontar;feMontar=function(){feEst();_feMontarE()};
 const _feFeiraE=feFeira;feFeira=function(){const D=feEst();let h=_feFeiraE();
   for(const id in (D.est||{}))h=h.replace(`<b>${esc(FI[id][0])}</b>`,`<b>${esc(FI[id][0])}</b> <small style="color:var(--li)">(preço estimado)</small>`);
   return h.replace('<h3>Lista de compras</h3>','<h3>Lista de compras</h3><p class="muted" style="font-size:12px;margin:0 0 4px">Alguns preços vêm preenchidos com médias de pesquisas do Procon-PE no Grande Recife em 2026. Confira na feira e corrija: daí em diante o app usa o seu preço.</p>')};
+  /* ================= PEQUENAS VITÓRIAS DO DIA ================= */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.vitc button{display:flex;align-items:center;gap:6px;text-align:left}.vitc button em{font-style:normal;font-size:11px;font-weight:800;color:var(--pe2)}.vitc button.on em{color:#2A2230}
+.vitf{display:grid;grid-template-columns:1fr 84px;gap:8px;margin-top:10px}.vitf .go{grid-column:1/-1}
+.vitf select{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--ln);background:var(--sf2);color:var(--tx)}
+</style>`);
+const VIT_MAX=60;   // máximo de XP de vitórias por dia
+const VIT_CONTA=3;  // quantas vitórias do dia contam como missão cumprida na jornada
+const VIT_DEF=[['cozinhei','🍳','Cozinhei em vez de pedir iFood',15],['briga','🕊️','Evitei uma briga',20],['calma','💬','Falei com calma em vez de explodir',15],
+ ['impulso','💸','Não comprei por impulso',10],['agua','💧','Troquei refrigerante por água',5],['adiei','✅','Fiz algo que estava adiando',10],
+ ['celular','📵','Fiquei sem celular na cama',10],['gentil','💗','Fui gentil comigo',5]];
+const VT={ed:false,novo:false};
+function vitD(){if(!S.vit)S.vit={lista:VIT_DEF.map(([id,ic,n,xp])=>({id,ic,n,xp}))};return S.vit}
+function vitDia(k){const d=S.days[k];return (d&&d.vit)||{}}
+function vitXP(k){return Math.min(VIT_MAX,Object.values(vitDia(k)).reduce((a,v)=>a+(+v||0),0))}
+function vitT(id){const k=dkey(viewDate()),d=day(k),v=vitD().lista.find(x=>x.id===id);if(!v)return;d.vit=d.vit||{};
+  if(d.vit[id]!=null)delete d.vit[id];else{d.vit[id]=v.xp;try{beep(1180,.12,.2)}catch(e){}toast('+'+v.xp+' XP · '+v.n)}
+  save();render()}
+function vitAdd(ev){ev.preventDefault();const f=new FormData(ev.target);let n=(f.get('n')||'').toString().trim();if(!n)return;
+  let ic='⭐';const m=n.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.+)$/u);if(m){ic=m[1];n=m[2]}
+  vitD().lista.push({id:'v'+Date.now().toString(36),ic,n:n.slice(0,60),xp:+f.get('x')||10});VT.novo=false;save();render();toast('Vitória adicionada')}
+function vitDel(id){const V=vitD();V.lista=V.lista.filter(x=>x.id!==id);save();render()}
+function vVit(k,editable){const V=vitD(),m=vitDia(k),n=Object.keys(m).length,xp=vitXP(k);
+  const chips=V.lista.map(v=>{const on=m[v.id]!=null;
+    return VT.ed?`<button onclick="vitDel('${v.id}')">✕ ${v.ic} ${esc(v.n)}</button>`
+      :`<button class="${on?'on':''}" ${editable?`onclick="vitT('${v.id}')"`:'disabled'}>${on?'✓ ':''}${v.ic} ${esc(v.n)}<em>+${v.xp}</em></button>`}).join('');
+  return `<section class="agcard"><div class="ttop"><h3 style="margin:0">🏆 Pequenas vitórias</h3><span class="pill">${n?n+' no dia · +'+xp+' XP':'toque no que você fez'}</span></div>
+   <div class="chips vitc" style="margin-top:10px">${chips||'<p class="muted">Nenhuma vitória na lista. Adicione a primeira.</p>'}</div>
+   ${VT.novo?`<form class="vitf" onsubmit="vitAdd(event)"><input name="n" placeholder="Ex.: 🚶 Fui a pé em vez de pedir Uber" required maxlength="60">
+     <select name="x" aria-label="Pontos"><option value="5">+5</option><option value="10" selected>+10</option><option value="15">+15</option><option value="20">+20</option></select>
+     <button class="go">Adicionar</button></form>`:''}
+   <div class="pfoot"><button class="mini" onclick="VT.novo=!VT.novo;VT.ed=false;render()">${VT.novo?'Fechar':'+ Nova vitória'}</button><button class="mini" onclick="VT.ed=!VT.ed;VT.novo=false;render()">${VT.ed?'Pronto':'Editar lista'}</button></div>
+   <p class="muted" style="font-size:12px;margin:8px 0 0">${VT.ed?'Toque numa vitória para tirar da lista. O XP que você já ganhou com ela continua.':`Cada vitória vale XP (até ${VIT_MAX} por dia) e as ${VIT_CONTA} primeiras do dia contam como missões cumpridas na jornada.`}</p></section>`}
+// XP: entra no "XP no dia", no nível e na trajetória
+const _dayXPv=dayXP;dayXP=function(k){return _dayXPv(k)+vitXP(k)};
+// Jornada: cada vitória (até VIT_CONTA por dia) conta como uma missão cumprida a mais
+const _dayRatioV=dayRatio;dayRatio=function(k){const r=_dayRatioV(k),n=Math.min(VIT_CONTA,Object.keys(vitDia(k)).length);if(!n)return r;
+  const B=buildDay(new Date(k+'T12:00:00')).length;return B?Math.min(1,r+n/B):r};
+// aba Hoje: o cartão fica logo acima da lista de missões
+const _vHojeV=vHoje;vHoje=function(){const h=_vHojeV(),k=dkey(viewDate()),ed=k===dkey(new Date())||k===dkey(new Date(Date.now()-864e5));
+  const j=h.indexOf('<ol class="tl');return j<0?h:h.slice(0,j)+vVit(k,ed)+h.slice(j)};
+// Jornada › Trajetória: total e as vitórias mais frequentes
+const _vTrajV=vTraj;vTraj=function(){const c={};let tot=0;for(const k in S.days){const m=S.days[k]&&S.days[k].vit;if(!m)continue;for(const id in m){c[id]=(c[id]||0)+1;tot++}}
+  if(!tot)return _vTrajV();const L=vitD().lista;
+  const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,n])=>{const v=L.find(x=>x.id===id);return v?`<li class="ok">${v.ic} ${esc(v.n)} · <b>${n}×</b></li>`:''}).join('');
+  return `<section class="agcard"><h3>🏆 Pequenas vitórias</h3><p class="rtxt"><b>${tot}</b> no total desde o começo.</p><ul class="relal">${top}</ul></section>`+_vTrajV()};
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
