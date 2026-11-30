@@ -3248,6 +3248,14 @@ function feFeira(){const D=feD(),brl=v=>'R$ '+v.toFixed(2).replace('.',',');
 function vFeira(){return `<header class="ph"><h1>Feira e pratos</h1><div class="seg">${[['cozinhar','O que cozinhar'],['feira','Feira da semana']].map(([k,n])=>`<button class="${FE.modo===k?'on':''}" onclick="FE.modo='${k}';render()">${n}</button>`).join('')}</div></header>${FE.modo==='feira'?feFeira():feCozinhar()}`}
 casaSw=function(){return `<div class="subsw">${[['agachar','🏋️ 60'],['pompo','🌸 Pompo'],['comida','🍳 Comida'],['feira','🛒 Feira']].map(([k,n])=>`<button class="${CASA_SUB===k?'on':''}" onclick="CASA_SUB='${k}';render()">${n}</button>`).join('')}</div>`};
 const _vAgacharF=vAgachar;vAgachar=function(){return CASA_SUB==='feira'?casaSw()+vFeira():_vAgacharF()};
+  /* ---------- Feira: preços estimados (médias de pesquisas do Procon-PE, Grande Recife, 2026) ---------- */
+const FE_EST={ovo:21.07,frango:12.66,peito:23,arroz:4.43,feijao:9.08,cebola:8.83};
+function feEst(){const D=feD();if(!D.estV){D.est=D.est||{};for(const k in FE_EST)if(D.preco[k]==null){D.preco[k]=FE_EST[k];D.est[k]=1}D.estV=1;save()}return D}
+const _fePrecoE=fePreco;fePreco=function(id,v){const D=feD();if(D.est)delete D.est[id];_fePrecoE(id,v)};
+const _feMontarE=feMontar;feMontar=function(){feEst();_feMontarE()};
+const _feFeiraE=feFeira;feFeira=function(){const D=feEst();let h=_feFeiraE();
+  for(const id in (D.est||{}))h=h.replace(`<b>${esc(FI[id][0])}</b>`,`<b>${esc(FI[id][0])}</b> <small style="color:var(--li)">(preço estimado)</small>`);
+  return h.replace('<h3>Lista de compras</h3>','<h3>Lista de compras</h3><p class="muted" style="font-size:12px;margin:0 0 4px">Alguns preços vêm preenchidos com médias de pesquisas do Procon-PE no Grande Recife em 2026. Confira na feira e corrija: daí em diante o app usa o seu preço.</p>')};
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
