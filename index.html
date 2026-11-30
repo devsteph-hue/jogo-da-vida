@@ -3506,6 +3506,20 @@ const _vAgVisualP=vAgVisual;vAgVisual=function(){let h=_vAgVisualP();if(VG.on||V
     ${c('sentir','Como você quer se sentir?','ex.: calma e confiante')}${c('detalhe','Um detalhe que não pode faltar','ex.: meu nome na lista de aprovados')}</details>
    <details class="pall" ${d.proprio?'open':''}><summary>Ou colar um roteiro pronto</summary><p class="muted" style="font-size:12.5px;margin:4px 0">Se você colar um texto aqui, a voz narra exatamente ele, frase por frase, com pausas para caber na duração escolhida.</p>
     <textarea id="vgproprio" class="qta pq" placeholder="Cole o roteiro aqui" oninput="vgDet('proprio',this.value)">${esc(d.proprio||'')}</textarea></details>`+h.slice(i+11)};
+  /* ================= CASINHA: ajuste fino da câmera, sono dos gatos e "Zz" ================= */
+// gatos um pouco menores e a fileira da frente mais para trás
+Object.assign(C3_POS,{preto:[-.85,0,-.1,.45,.75],frajola:[.85,0,-.1,-.45,.75],james:[.4,0,.4,-.3,.78],guardiao:[-.4,0,.4,.3,.6]});
+// câmera meio metro mais longe e olhando mais para o chão (cabem os pés e some o que está acima da parede)
+const _c3ArrumarV=c3Arrumar;c3Arrumar=function(){_c3ArrumarV();if(C3.apto&&C3.palco){C3.cp=[-1.0,1.05,1.4];C3.cl=[-3.7,.6,1.4]}};
+// sono: de madrugada (23h às 6h) os gatos dormem sozinhos; de dia a energia não zera mais
+const _gatosDormN=gatosDormindo;gatosDormindo=function(){const h=new Date().getHours();return h>=23||h<6||_gatosDormN()};
+const _tamaN2=tama;tama=function(){const T=_tamaN2();if(!gatosDormindo())for(const g of['preto','frajola','james','guardiao'])if(T[g]&&T[g].energia<35)T[g].energia=35;return T};
+// "Zz" pequeno e nítido no lugar do emoji azul
+const _c3SpriteZ=c3Sprite;c3Sprite=function(txt){if(txt!=='💤')return _c3SpriteZ(txt);
+  const T=V3.T,c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+  g.font='800 64px Fredoka,Nunito,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=10;g.strokeStyle='#FFFFFF';g.fillStyle='#8C78E8';
+  g.strokeText('Zz',64,66);g.fillText('Zz',64,66);
+  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));s.scale.set(.2,.2,.2);return s};
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
