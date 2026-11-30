@@ -2840,6 +2840,151 @@ function vComida(){const yt=q=>'https://www.youtube.com/results?search_query='+e
   <section class="agcard"><h3>▶ Receitas em vídeo</h3><div style="display:flex;flex-wrap:wrap;gap:8px">${rec.map(([n,q])=>`<a class="yt" style="margin:0" href="${yt(q)}" target="_blank" rel="noopener">▶ ${n}</a>`).join('')}</div><p class="muted" style="font-size:12px;margin:8px 0 0">Os links abrem uma busca no YouTube; escolha um vídeo curto de um canal de confiança.</p></section>`}
 function casaSw(){return `<div class="subsw">${[['agachar','🏋️ 60 agach.'],['pompo','🌸 Pompo'],['comida','🍳 Comida']].map(([k,n])=>`<button class="${CASA_SUB===k?'on':''}" onclick="CASA_SUB='${k}';render()">${n}</button>`).join('')}</div>`}
 const _vAgacharC=vAgachar;vAgachar=function(){const h=_vAgacharC();const i=h.indexOf('<div class="subsw">'),j=h.indexOf('</div>',i)+6;return casaSw()+(CASA_SUB==='comida'?vComida():h.slice(j))};
+  /* ================= OTIMIZAÇÕES: cargas, medidas, fotos com senha, proteína, passos, relatório ================= */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.cgd{font-size:13px;background:var(--sf2);border-radius:12px;padding:8px 10px;margin:8px 0 0;text-align:left;line-height:1.4}
+.cgl{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:800;margin-top:8px}.cgl input{width:130px;text-align:center}
+.rlist small.cgm{color:var(--li)}
+.regg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.regg label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:800;color:var(--mu)}.regg input{font-size:16px;width:100%}
+.ftpin{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.ftpin input{flex:1;min-width:120px;font-size:18px;letter-spacing:4px;text-align:center}
+.ftgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.ftw{position:relative}
+.ftslot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:3/4;border:2.5px dashed var(--ol);border-radius:14px;background:var(--sf2);cursor:pointer;overflow:hidden}
+.ftslot img{width:100%;height:100%;object-fit:cover}.ftslot span{font-size:28px}
+.ftslot small{position:absolute;bottom:0;left:0;right:0;text-align:center;font-weight:800;background:rgba(255,255,255,.8);color:#2A2230;padding:2px 0}
+.ftx{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--ol);font-weight:900;color:#2A2230}
+.ftcmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ftcmp img,.ftvazio{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:2.5px solid var(--ol);background:var(--sf2)}
+.ftvazio{display:grid;place-items:center;color:var(--mu);font-size:13px;border-style:dashed}
+.ftcmp select,.ftsel{width:100%;margin-bottom:6px;font:inherit;padding:6px;border-radius:10px;border:2px solid var(--ol);background:var(--bg);color:var(--tx)}
+</style>`);
+
+/* ---------- 1. cargas e repetições de cada série ---------- */
+function cgNum(l){l=String(l||'').replace(/,/g,'.');const m=/(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)/.exec(l);if(m)return m[1]*m[2];const n=/(\d+(?:\.\d+)?)/.exec(l);return n?+n[1]:0}
+function cgUlt(id){const L=(S.cargas||{})[id];return L&&L.length?L[L.length-1]:null}
+function cgMelhor(a,b){const la=Math.max(0,...a.s.map(x=>cgNum(x.l))),lb=Math.max(0,...b.s.map(x=>cgNum(x.l)));if(la!==lb)return la>lb;return a.s.reduce((s,x)=>s+x.r,0)>b.s.reduce((s,x)=>s+x.r,0)}
+function cgSubiram(ini,fim){const out=[];for(const id in (S.cargas||{})){const L=S.cargas[id];let iu=-1;for(let i=L.length-1;i>=0;i--){const k=dkey(new Date(L[i].at));if(k>=ini&&k<=fim){iu=i;break}}if(iu>0&&EX[id]&&cgMelhor(L[iu],L[iu-1]))out.push(id)}return out}
+function cgMini(id,range){const u=cgUlt(id);if(!u||!u.s.length)return '';const ok=u.s.every(x=>x.r>=range[1]);const l=u.s[0].l;return `<small class="cgm">Última: ${u.s.map(x=>x.r).join(' · ')}${l?' ('+esc(l)+')':''}${ok?' · ⬆️ hora de progredir':''}</small>`}
+function cgDica(e){const u=cgUlt(e.id),r=e.range||[e.reps,e.reps];
+  if(!u)return '<p class="cgd">Primeira vez neste exercício. Toque no contador a cada repetição: o app guarda e na próxima vez te mostra a meta.</p>';
+  const ok=u.s.every(x=>x.r>=r[1]),q=new Date(u.at).toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+  return `<p class="cgd">Última vez (${q}): <b>${u.s.map(x=>x.r).join(' · ')}</b>${u.s[0].l?' com '+esc(u.s[0].l):''}<br>${ok?'⬆️ Você bateu o topo em todas as séries: hoje desça mais devagar, faça pausa embaixo ou aumente a carga.':'🎯 Meta de hoje: 1 repetição a mais em pelo menos uma série.'}</p>`}
+const _setDoneCG=setDone;setDone=function(){if(WS){const e=WS.ex[WS.i];let r=WS.hold?Math.floor((Date.now()-WS.hold)/1000):WS.reps;if(!r)r=e.reps;WS.log=WS.log||{};(WS.log[e.id]=WS.log[e.id]||[]).push({r,l:e.load||''})}_setDoneCG()};
+const _endWSCG=endWS;endWS=function(ok){if(WS&&WS.log){S.cargas=S.cargas||{};const at=Date.now();for(const id in WS.log){const L=S.cargas[id]=S.cargas[id]||[];L.push({at,s:WS.log[id],p:WS.plan});if(L.length>30)L.splice(0,L.length-30)}}_endWSCG(ok)};
+const _vSessaoCG=vSessao;vSessao=function(){const h=_vSessaoCG();const e=WS&&WS.ex[WS.i];if(!e)return h;
+  const extra=cgDica(e)+`<label class="cgl">Carga desta série <input value="${esc(e.load||'')}" placeholder="ex.: 2×5 kg" onchange="WS.ex[WS.i].load=this.value"></label>`;
+  return h.replace(/<p class="tg">[\s\S]*?<\/p>/,m=>m+extra)};
+const _vCasa27CG=vCasa27;vCasa27=function(){const h=_vCasa27CG();if(!h27().on)return h;const hoje=H27DIA[new Date().getDay()]||null,k=HK&&H27[HK]?HK:(hoje||'A');const ex=h27Treino(k).ex;let i=0;
+  return h.replace(/▶ como fazer<\/a>/g,m=>{const x=ex[i++];return m+(x?cgMini(x[0],[x[2],x[3]]):'')})};
+
+/* ---------- 2. medidas para o seu objetivo ---------- */
+MEAS.push(['gluteo','Glúteo','cm'],['culote','Culote','cm']);
+function vRCQ(){const B=S.body.filter(x=>x.waist&&x.hip).sort((a,b)=>a.date<b.date?-1:1);
+  if(!B.length)return '<p class="muted" style="font-size:12.5px;margin:10px 0 0">Registre cintura e quadril para ver a relação cintura/quadril.</p>';
+  const r=x=>x.waist/x.hip,u=B[B.length-1],p=B[0],d=r(u)-r(p),f=v=>v.toFixed(2).replace('.',',');
+  const txt=B.length<2?'Na próxima medição você já vê se está mudando.':d<0?`⬇️ Caiu ${f(-d)} desde ${new Date(p.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short'})}. É o que você quer: quadril e glúteo crescendo mais que a cintura.`:d>0?`Subiu ${f(d)} desde o começo. É normal oscilar; olhe a tendência de 2 a 3 meses.`:'Igual ao começo.';
+  return `<section class="agcard" style="margin-top:12px"><h3>Relação cintura/quadril</h3><p style="font-size:28px;font-weight:800;margin:0">${f(r(u))}</p><p class="muted" style="font-size:12.5px;margin:4px 0 0">${txt}</p></section>`}
+function vComoMedir(){return `<details class="pall agcard"><summary>Como medir certo</summary><ol class="rtxt">
+  <li><b>Quando:</b> no dia 1º de cada mês, de manhã, antes de comer, sempre do mesmo jeito.</li>
+  <li><b>Cintura:</b> na parte mais fina, entre a costela e o umbigo, sem encolher a barriga.</li>
+  <li><b>Quadril:</b> na parte mais larga do bumbum, com os pés juntos.</li>
+  <li><b>Glúteo:</b> no ponto mais saliente do bumbum, olhando de lado no espelho.</li>
+  <li><b>Culote:</b> na parte mais larga da lateral das coxas, logo abaixo do quadril, pés juntos.</li>
+  <li><b>Coxa:</b> no meio, entre a virilha e o joelho, sempre na mesma perna.</li>
+  <li><b>Braço:</b> no meio, entre o ombro e o cotovelo, braço relaxado.</li>
+  <li>Fita firme, sem apertar a pele. Meça 2 vezes e anote a média.</li></ol></details>`}
+function lembMedidas(vd){const m=dkey(vd).slice(0,7);if(vd.getDate()>5||S.body.some(x=>x.date.startsWith(m)))return '';
+  return `<section class="amanha"><b>📏 Dia de medidas e fotos</b><div>Meça cintura, quadril, glúteo, culote e coxa, e tire as 3 fotos do mês.</div><button class="go sm" style="margin-top:8px" onclick="EU='corpo';go('eu')">Abrir Corpo</button></section>`}
+
+/* ---------- 3. fotos de progresso, criptografadas com senha, só no aparelho ---------- */
+const FT={key:null,meta:[],urls:{},mes:null,a:null,b:null,pose:'frente',picking:0,t:null};
+const POSES=[['frente','Frente'],['lado','Lado'],['costas','Costas']];
+const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const ub64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const FDB={db:null,async open(){if(this.db)return this.db;return this.db=await new Promise((ok,err)=>{const r=indexedDB.open('jdv-fotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>err(r.error)})},
+  async tx(mode,fn){const db=await this.open();return new Promise((ok,err)=>{const t=db.transaction('f',mode);const req=fn(t.objectStore('f'));t.oncomplete=()=>ok(req?req.result:undefined);t.onerror=()=>err(t.error)})},
+  all(){return this.tx('readonly',st=>st.getAll())},get(id){return this.tx('readonly',st=>st.get(id))},put(o){return this.tx('readwrite',st=>st.put(o))},del(id){return this.tx('readwrite',st=>st.delete(id))},clear(){return this.tx('readwrite',st=>st.clear())}};
+async function ftKey(pin,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function ftEnc(key,buf){const iv=crypto.getRandomValues(new Uint8Array(12));const d=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,buf);return {iv:b64(iv),data:d}}
+function ftDec(key,iv,data){return crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(iv)},key,data)}
+async function ftCarregar(){FT.meta=(await FDB.all()).map(({id,date,pose})=>({id,date,pose}))}
+function ftTimer(){clearTimeout(FT.t);FT.t=setTimeout(()=>ftTrancar(),10*60*1000)}
+function ftTrancar(silent){FT.key=null;clearTimeout(FT.t);for(const u of Object.values(FT.urls))URL.revokeObjectURL(u);FT.urls={};FT.meta=[];if(!silent)render()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(FT.key&&!FT.picking)ftTrancar(true)}else setTimeout(()=>{FT.picking=0},4000)});
+async function ftCriar(){const a=$('#ftp1').value,b=$('#ftp2').value;if(!/^\d{4,8}$/.test(a)){toast('Use de 4 a 8 números');return}if(a!==b){toast('As senhas não batem');return}
+  try{const salt=crypto.getRandomValues(new Uint8Array(16));const key=await ftKey(a,salt);const c=await ftEnc(key,new TextEncoder().encode('ok'));S.fotosCfg={salt:b64(salt),civ:c.iv,cdata:b64(c.data)};save();FT.key=key;await ftCarregar();ftTimer();toast('Senha criada 🔒');render()}catch(e){toast('Este navegador não conseguiu criar a senha')}}
+async function ftAbrir(){const p=($('#ftp')||{}).value||'',C=S.fotosCfg;try{const key=await ftKey(p,ub64(C.salt));await ftDec(key,C.civ,ub64(C.cdata));FT.key=key;await ftCarregar();ftTimer();render()}catch(e){toast('Senha errada')}}
+async function ftEsqueci(){if(!confirm('Sem a senha não dá para abrir as fotos guardadas. Apagar todas as fotos deste celular e criar uma senha nova?'))return;try{await FDB.clear()}catch(e){}delete S.fotosCfg;save();ftTrancar(true);render()}
+async function ftAdd(pose,input){const f=input.files&&input.files[0];if(!f)return;if(!FT.key){toast('O cofre trancou. Abra de novo e repita.');return}
+  try{const url=URL.createObjectURL(f),im=new Image();await new Promise((ok,err)=>{im.onload=ok;im.onerror=err;im.src=url});
+    const s=Math.min(1,1000/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*s);cv.height=Math.round(im.naturalHeight*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.78)),enc=await ftEnc(FT.key,await blob.arrayBuffer());const mes=FT.mes||dkey(new Date()).slice(0,7),id=mes+'-'+pose;
+    await FDB.put({id,date:mes,pose,iv:enc.iv,data:enc.data});if(FT.urls[id]){URL.revokeObjectURL(FT.urls[id]);delete FT.urls[id]}await ftCarregar();FT.picking=0;ftTimer();toast('Foto guardada 🔒');render()}catch(e){toast('Não consegui abrir essa foto')}}
+async function ftDel(id){if(!confirm('Apagar esta foto?'))return;await FDB.del(id);if(FT.urls[id]){URL.revokeObjectURL(FT.urls[id]);delete FT.urls[id]}await ftCarregar();render()}
+async function ftHidratar(){for(const el of [...document.querySelectorAll('img[data-foto]')]){const id=el.dataset.foto;try{if(!FT.urls[id]){const r=await FDB.get(id);if(!r||!FT.key)continue;const buf=await ftDec(FT.key,r.iv,r.data);FT.urls[id]=URL.createObjectURL(new Blob([buf],{type:'image/jpeg'}))}el.src=FT.urls[id]}catch(e){}}}
+function vFotos(){const C=S.fotosCfg;let b;
+  if(!C)b=`<p class="muted" style="font-size:13px">Crie uma senha de 4 a 8 números. As fotos ficam só neste celular, criptografadas com ela. Nada vai para o GitHub.</p><div class="ftpin"><input id="ftp1" type="password" inputmode="numeric" placeholder="Senha"><input id="ftp2" type="password" inputmode="numeric" placeholder="Repita a senha"></div><button class="go" onclick="ftCriar()">Criar senha</button><p class="muted" style="font-size:12px;margin:8px 0 0">Se esquecer a senha, as fotos não têm como ser recuperadas.</p>`;
+  else if(!FT.key)b=`<div class="ftpin"><input id="ftp" type="password" inputmode="numeric" placeholder="Senha das fotos" onkeydown="if(event.key==='Enter')ftAbrir()"><button class="go" onclick="ftAbrir()">🔓 Abrir</button></div><button class="reset" onclick="ftEsqueci()">Esqueci a senha</button>`;
+  else{const meses=[...Array(18)].map((_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);return dkey(d).slice(0,7)});const lbl=m=>new Date(m+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'short',year:'numeric'});const M=FT.mes||meses[0];
+    const slots=POSES.map(([p,n])=>{const id=M+'-'+p,tem=FT.meta.some(x=>x.id===id);return `<div class="ftw"><label class="ftslot">${tem?`<img data-foto="${id}" alt="${n}">`:'<span>＋</span>'}<small>${n}</small><input type="file" accept="image/*" hidden onclick="FT.picking=1" onchange="ftAdd('${p}',this)"></label>${tem?`<button class="ftx" aria-label="Apagar" onclick="ftDel('${id}')">×</button>`:''}</div>`}).join('');
+    const com=[...new Set(FT.meta.map(x=>x.date))].sort();let cmp='';
+    if(com.length>=2){const a=FT.a&&com.includes(FT.a)?FT.a:com[0],z=FT.b&&com.includes(FT.b)?FT.b:com[com.length-1],po=FT.pose||'frente';
+      const sel=(v,key)=>`<select onchange="FT.${key}=this.value;render()">${com.map(m=>`<option value="${m}" ${m===v?'selected':''}>${lbl(m)}</option>`).join('')}</select>`;
+      const img=m=>FT.meta.some(x=>x.id===m+'-'+po)?`<img data-foto="${m}-${po}" alt="">`:'<div class="ftvazio">sem foto</div>';
+      cmp=`<h3 style="margin:14px 0 6px">Comparar</h3><div class="agop">${POSES.map(([p,n])=>`<button class="${po===p?'on':''}" onclick="FT.pose='${p}';render()">${n}</button>`).join('')}</div><div class="ftcmp"><div>${sel(a,'a')}${img(a)}</div><div>${sel(z,'b')}${img(z)}</div></div>`}
+    else cmp='<p class="muted" style="font-size:12.5px">A comparação aparece quando houver fotos de 2 meses.</p>';
+    b=`<label class="aglab" style="display:block">Mês<select class="ftsel" onchange="FT.mes=this.value;render()">${meses.map(m=>`<option value="${m}" ${m===M?'selected':''}>${lbl(m)}</option>`).join('')}</select></label>
+     <div class="ftgrid">${slots}</div><p class="muted" style="font-size:12px;margin:0">Mesma luz, mesmo lugar e roupa justa parecida. Celular na altura do umbigo, a 2 passos de distância.</p>${cmp}`}
+  return `<section class="agcard" style="margin-top:14px"><div class="ttop"><h3 style="margin:0">📸 Fotos de progresso</h3>${FT.key?'<button class="mini" onclick="ftTrancar()">🔒 Trancar</button>':''}</div>${b}</section>`}
+// backup passa a levar as fotos (continuam criptografadas)
+exportData=async function(){let fotos=[];try{fotos=(await FDB.all()).map(f=>({id:f.id,date:f.date,pose:f.pose,iv:f.iv,data:b64(f.data)}))}catch(e){}
+  const txt=JSON.stringify(Object.assign({},S,{_fotos:fotos}));const name='jogo-da-vida-backup-'+dkey(new Date())+'.json';const file=new File([txt],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Backup do Jogo da Vida'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Backup salvo')};
+importData=function(f){if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!d||typeof d!=='object'||!d.days)throw 0;if(!confirm('Restaurar este backup? Os dados atuais deste aparelho serão substituídos.'))return;
+    const fotos=d._fotos||[];delete d._fotos;S=Object.assign(JSON.parse(JSON.stringify(DEF)),d);save();
+    if(fotos.length){await FDB.clear();for(const x of fotos)await FDB.put({id:x.id,date:x.date,pose:x.pose,iv:x.iv,data:ub64(x.data).buffer})}
+    ftTrancar(true);applyTheme();render();toast('Backup restaurado'+(fotos.length?' com '+fotos.length+' fotos':''))}catch(e){toast('Esse arquivo não é um backup do Jogo da Vida')}};r.readAsText(f)};
+
+/* ---------- 4. contador de proteína em porções + 7. treino do dia na agenda ---------- */
+KIND_IC.proteina='🍗';
+function protCfg(){return S.prot||(S.prot={on:true,meta:5,desde:dkey(new Date())})}
+function protSet(v){const P=protCfg();if(v){P.on=true;P.meta=v}else P.on=false;save();render()}
+const _buildOT=buildDay;buildDay=function(d){const B=_buildOT(d);const P=protCfg();
+  if(P.on&&dkey(d)>=P.desde)B.push({id:'prot',t:'21:00',dur:0,title:'Proteína do dia',kind:'proteina',xp:10,sub:`${P.meta} porções · 1 porção = 1 palma (2 ovos, 1 filé de frango, 1 lata de sardinha)`,count:P.meta,unit:'porções'});
+  if(h27().on&&curGym(d)==='casa'){const X=H27DIA[d.getDay()],t=B.find(b=>b.id==='treino');if(t&&X){t.title='Calistenia em casa · Treino '+X;t.sub=H27[X][0].split(' · ').slice(1).join(' · ')}}
+  return B.sort((a,b)=>toMin(a.t)-toMin(b.t))};
+const _vComidaOT=vComida;vComida=function(){const P=protCfg();return _vComidaOT()+`<section class="agcard"><h3>🍗 Contador de proteína</h3><p class="rtxt">Aparece na aba Hoje como "Proteína do dia". Marque uma porção a cada refeição com proteína. <b>1 porção</b> é mais ou menos a palma da sua mão: 2 ovos, 1 filé de frango, 1 lata de sardinha ou atum, 1 concha de carne moída, ou 1 copo de leite + 1 iogurte.</p>
+  <div class="agop">${[4,5,6].map(v=>`<button class="${P.on&&P.meta===v?'on':''}" onclick="protSet(${v})">${v} porções</button>`).join('')}<button class="${P.on?'':'on'}" onclick="protSet(0)">Desligar</button></div></section>`};
+
+/* ---------- 5. passos e corda ---------- */
+function regSet(k,v){const d=day(dkey(viewDate()));d[k]=Math.max(0,Math.round(+v||0));save();toast('Anotado')}
+function vRegDia(k){const d=S.days[k]||{};return `<section class="agcard"><h3>👟 Registro do dia</h3><div class="regg"><label>Passos<input type="number" inputmode="numeric" min="0" value="${d.passos||''}" placeholder="ex.: 8500" onchange="regSet('passos',this.value)"></label><label>Saltos na corda<input type="number" inputmode="numeric" min="0" value="${d.corda||''}" placeholder="do contador" onchange="regSet('corda',this.value)"></label></div><p class="muted" style="font-size:12px;margin:6px 0 0">Passos: copie do app Saúde (iPhone) ou Google Fit. Meta: 8 a 10 mil por dia.</p></section>`}
+
+/* ---------- 6. relatório da semana ---------- */
+function semIni(off){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+7*off);return d}
+function vRelat(off){const a=semIni(off),dias=[...Array(7)].map((_,i)=>{const x=new Date(a);x.setDate(a.getDate()+i);return dkey(x)}),ini=dias[0],fim=dias[6];
+  const tr=S.history.filter(w=>{const k=dkey(new Date(w.at));return k>=ini&&k<=fim&&/^Casa · /.test(w.plan)}).length,sub=cgSubiram(ini,fim),P=protCfg();
+  const pv=dias.map(k=>((S.days[k]||{}).cnt||{}).prot).filter(v=>v!=null),pm=pv.length?pv.reduce((s,v)=>s+v,0)/pv.length:null;
+  const sl=dias.map(k=>nightMin(k)).filter(v=>v!=null),sm=sl.length?sl.reduce((s,v)=>s+v,0)/sl.length:null;
+  const ps=dias.map(k=>(S.days[k]||{}).passos||0),pd=ps.filter(Boolean),pmed=pd.length?Math.round(pd.reduce((s,v)=>s+v,0)/pd.length):null;
+  const cv=dias.map(k=>(S.days[k]||{}).corda||0),corda=cv.reduce((s,v)=>s+v,0);
+  const B=S.body.slice().sort((x,y)=>x.date<y.date?-1:1);let med='';if(B.length>=2){const u=B[B.length-1],p=B[0];const it=[['gluteo','glúteo'],['hip','quadril'],['culote','culote'],['thigh','coxa'],['waist','cintura']].filter(([c])=>u[c]!=null&&p[c]!=null).map(([c,n])=>{const dd=u[c]-p[c];return `${n} ${dd>0?'+':''}${dd.toFixed(1).replace('.',',')} cm`});if(it.length)med=`<p class="rtxt">📏 Desde a 1ª medição: ${it.join(' · ')}.</p>`}
+  const fr=tr>=5?'Semana completa. É assim que o corpo muda: repetindo.':tr>=3?'Boa semana! Mais um treino na próxima e você fecha o plano.':BARNEY.Disciplina[weekNum(a)%BARNEY.Disciplina.length];
+  const f=s=>new Date(s+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short'}),L=['S','T','Q','Q','S','S','D'];
+  return `<section class="agcard barney"><h3>📊 Semana de ${f(ini)} a ${f(fim)}</h3>
+   <div class="pnums"><div><b>${tr}/5</b><small>treinos do plano</small></div><div><b>${sub.length}</b><small>exercícios evoluíram</small></div><div><b>${pm!=null?pm.toFixed(1).replace('.',','):'—'}</b><small>porções de proteína/dia (meta ${P.meta})</small></div>
+   <div><b>${sm!=null?fmtHm(sm):'—'}</b><small>de sono por noite</small></div><div><b>${pmed!=null?pmed.toLocaleString('pt-BR'):'—'}</b><small>passos por dia</small></div><div><b>${corda?corda.toLocaleString('pt-BR'):'—'}</b><small>saltos na corda</small></div></div>
+   ${sub.length?`<p class="rtxt">⬆️ Evoluíram: ${sub.map(id=>esc(EX[id].n.replace(' ★',''))).join(', ')}.</p>`:''}${med}
+   ${pd.length||corda?`<details class="pall"><summary>Gráficos de passos e corda</summary>${pd.length?bars(ps,L,v=>Math.round(v/100)/10+'k','#9FD3F0'):''}${corda?bars(cv,L,v=>v,'#B7CFA4'):''}</details>`:''}
+   <blockquote>🛡 ${esc(fr)}</blockquote></section>`}
+
+/* ---------- ligações nas telas ---------- */
+const _vCorpoOT=vCorpo;vCorpo=function(){let h=_vCorpoOT();const i=h.indexOf('</header>')+9;h=h.slice(0,i)+vRelat(0)+h.slice(i);const j=h.indexOf('<section class="chart">');if(j>=0)h=h.slice(0,j)+vRCQ()+h.slice(j);return h+vFotos()+vComoMedir()};
+const _vHojeOT=vHoje;vHoje=function(){let h=_vHojeOT();const vd=viewDate(),k=dkey(vd),now=new Date(),isToday=k===dkey(now),ed=isToday||k===dkey(new Date(Date.now()-864e5));
+  if(isToday&&h27().on&&curGym()==='casa'){const X=H27DIA[now.getDay()];if(X)h=h.replace(/onclick="go\('treino'\)">Abrir (calistenia|treino da academia|treino)<\/button>/g,`onclick="h27Comecar('${X}')">Começar Treino ${X}</button>`)}
+  if(ed){const i=h.indexOf('</ol>');if(i>=0)h=h.slice(0,i+5)+vRegDia(k)+h.slice(i+5)}
+  let topo='';if(isToday){const dw=now.getDay();if(dw===0||dw===1)topo+=vRelat(dw===0?0:-1);topo+=lembMedidas(vd)}
+  if(topo){const j=h.indexOf('<ol class="tl');if(j>=0)h=h.slice(0,j)+topo+h.slice(j)}return h};
+const _renderOT=render;render=function(){_renderOT();if(FT.key&&document.querySelector('img[data-foto]'))ftHidratar()};
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
