@@ -3520,6 +3520,37 @@ const _c3SpriteZ=c3Sprite;c3Sprite=function(txt){if(txt!=='💤')return _c3Sprit
   g.font='800 64px Fredoka,Nunito,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=10;g.strokeStyle='#FFFFFF';g.fillStyle='#8C78E8';
   g.strokeText('Zz',64,66);g.fillText('Zz',64,66);
   const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));s.scale.set(.2,.2,.2);return s};
+  /* ================= PERSONAGEM: pose natural, transições suaves e animações do Mixamo (opcionais) ================= */
+const V3_BRACO=1.4; // quanto os braços descem (1.57 = retos para baixo). Se a mão entrar no vestido, use 1.33
+// pose parada mais natural (usada enquanto não houver parada.glb)
+V3ANIM.idle=t=>{const r=S1(t*1.5),w=S1(t*.37),h=S1(t*.23+1);
+  return {P:{LeftArm:[V3_BRACO+.02*r,0,.06+.02*w],RightArm:[V3_BRACO+.02*r,0,.06+.02*w],LeftForeArm:[0,0,.32+.03*r],RightForeArm:[0,0,-.32-.03*r],
+    Spine:[0,0,.02*w],Spine1:[.015*r,0,-.015*w],Spine2:[.02*r,0,0],Neck:[0,.06*h,.02*w],Head:[.02*S1(t*.6),.14*h,-.02*w]},y:-.004*(1+r)}};
+V3ANIM.pensar=V3ANIM.descansar;
+// animações de verdade: se o arquivo existir na pasta do app, ele é usado
+const V3C={arq:{idle:'parada.glb',comemorar:'comemorar.glb',acenar:'acenar.glb',pensar:'pensando.glb',dancar:'dancar.glb'},act:{},cur:null,want:null,q:{},t:0,ini:false,mixer:null,tmp:null};
+const V3C_MARK={};
+async function v3Clips(){if(V3C.ini||!V3.model)return;V3C.ini=true;const T=V3.T;V3C.mixer=new T.AnimationMixer(V3.model);
+  for(const k in V3C.arq){try{const buf=await v3Bytes(V3C.arq[k]);const g=await new Promise((ok,err)=>v3Loader(V3.GL).parse(buf,'',ok,err));const clip=g.animations&&g.animations[0];if(!clip)continue;
+      clip.tracks=clip.tracks.filter(tr=>!/\.scale$/.test(tr.name));clip.tracks.forEach(tr=>{tr.name=tr.name.replace(/^mixamorig\d*:?/,'')});
+      V3C.act[k]=V3C.mixer.clipAction(clip)}catch(e){}}}
+const _v3LoadC=v3Load;v3Load=async function(){await _v3LoadC();v3Clips()};
+for(const k in V3C.arq){const f=V3ANIM[k];V3ANIM[k]=t=>{if(V3C.act[k]){V3C.want=k;return {P:V3C_MARK}}return f(t)}}
+const _v3PoseC=v3Pose;
+v3Pose=function(P,y){if(P===V3RUN_MARK)return _v3PoseC(P,y);
+  const B=V3.B,now=performance.now(),dt=Math.min(.1,(now-(V3C.t||now))/1000);V3C.t=now;
+  if(P===V3C_MARK){const a=V3C.act[V3C.want];if(V3.run&&V3.run.isRunning())V3.run.stop();
+    if(V3C.cur!==a){a.reset().play();if(V3C.cur)a.crossFadeFrom(V3C.cur,.35,false);V3C.cur=a}
+    V3C.mixer.update(dt);B.Hips.position.x=V3.hips0.x;B.Hips.position.z=V3.hips0.z;return}
+  // movimento por código: parte da pose atual e vai suavemente até a nova
+  for(const k in B)(V3C.q[k]||(V3C.q[k]=B[k].quaternion.clone())).copy(B[k].quaternion);const hy=B.Hips.position.y;
+  if(V3C.cur){V3C.mixer.stopAllAction();V3C.cur=null}
+  _v3PoseC(P,y);
+  const al=1-Math.exp(-dt*12),tmp=V3C.tmp||(V3C.tmp=new V3.T.Quaternion());
+  for(const k in B){const q=B[k].quaternion;tmp.copy(q);q.copy(V3C.q[k]).slerp(tmp,al)}
+  B.Hips.position.y=hy+(B.Hips.position.y-hy)*al};
+// no quiz, errar mostra "pensando" em vez da pose de sono
+const _qzReageP=qzReage;qzReage=function(a){_qzReageP(a==='descansar'?'pensar':a)};
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
