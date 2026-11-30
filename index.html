@@ -3551,6 +3551,31 @@ v3Pose=function(P,y){if(P===V3RUN_MARK)return _v3PoseC(P,y);
   B.Hips.position.y=hy+(B.Hips.position.y-hy)*al};
 // no quiz, errar mostra "pensando" em vez da pose de sono
 const _qzReageP=qzReage;qzReage=function(a){_qzReageP(a==='descansar'?'pensar':a)};
+  /* ================= PERSONAGEM: adapta as animações do Mixamo/Blender ao esqueleto dela ================= */
+function v3Retarget(g){const T=V3.T,src=g.scene,clip0=g.animations&&g.animations[0];if(!clip0)return null;
+  src.updateMatrixWorld(true);const Q=()=>new T.Quaternion(),pares=[];
+  src.traverse(o=>{if(!o.isBone)return;const n=o.name.replace(/^mixamorig\d*[:_]?/,''),b=V3.B[n];if(b)pares.push({s:o,t:b,n,wsr:o.getWorldQuaternion(Q()).invert(),q:[]})});
+  const hs=pares.find(p=>p.n==='Hips');if(!hs)return null;
+  // pose de repouso da personagem, osso por osso, no espaço do modelo
+  const cache=new Map();
+  const restM=o=>{if(!o||o===V3.model)return Q();if(cache.has(o))return cache.get(o);
+    const q=restM(o.parent).clone().multiply((o.isBone&&V3.R[o.name])?V3.R[o.name]:o.quaternion);cache.set(o,q);return q};
+  pares.forEach(p=>{p.wtr=restM(p.t)});
+  const p0=hs.s.getWorldPosition(new T.Vector3()),rat=p0.y>.01?V3.hips0.y/p0.y:0;
+  const mx=new T.AnimationMixer(src);mx.clipAction(clip0).play();
+  const dur=clip0.duration,N=Math.max(2,Math.ceil(dur*30)+1),times=new Float32Array(N),hip=new Float32Array(N*3),cur=new Map(),d=Q(),v=new T.Vector3();
+  for(let i=0;i<N;i++){const t=Math.min(dur,i/30);times[i]=t;mx.setTime(Math.min(dur-1e-4,t));src.updateMatrixWorld(true);cur.clear();
+    for(const p of pares){p.s.getWorldQuaternion(d).multiply(p.wsr);const wa=d.clone().multiply(p.wtr);cur.set(p.t,wa);
+      const l=(cur.get(p.t.parent)||restM(p.t.parent)).clone().invert().multiply(wa),k=p.q.length;
+      if(k&&(p.q[k-4]*l.x+p.q[k-3]*l.y+p.q[k-2]*l.z+p.q[k-1]*l.w)<0){l.x=-l.x;l.y=-l.y;l.z=-l.z;l.w=-l.w}
+      p.q.push(l.x,l.y,l.z,l.w)}
+    const dy=rat?(hs.s.getWorldPosition(v).y-p0.y)*rat:0;hip[i*3]=V3.hips0.x;hip[i*3+1]=V3.hips0.y+dy;hip[i*3+2]=V3.hips0.z}
+  mx.stopAllAction();
+  const tr=pares.map(p=>new T.QuaternionKeyframeTrack(p.n+'.quaternion',times,p.q));tr.push(new T.VectorKeyframeTrack('Hips.position',times,hip));
+  return new T.AnimationClip(clip0.name||'clip',dur,tr)}
+v3Clips=async function(){if(V3C.ini||!V3.model)return;V3C.ini=true;const T=V3.T;V3C.mixer=new T.AnimationMixer(V3.model);
+  for(const k in V3C.arq){try{const buf=await v3Bytes(V3C.arq[k]);const g=await new Promise((ok,err)=>v3Loader(V3.GL).parse(buf,'',ok,err));
+      const clip=v3Retarget(g);if(clip)V3C.act[k]=V3C.mixer.clipAction(clip)}catch(e){}}};
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
