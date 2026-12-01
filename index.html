@@ -3576,6 +3576,144 @@ function v3Retarget(g){const T=V3.T,src=g.scene,clip0=g.animations&&g.animations
 v3Clips=async function(){if(V3C.ini||!V3.model)return;V3C.ini=true;const T=V3.T;V3C.mixer=new T.AnimationMixer(V3.model);
   for(const k in V3C.arq){try{const buf=await v3Bytes(V3C.arq[k]);const g=await new Promise((ok,err)=>v3Loader(V3.GL).parse(buf,'',ok,err));
       const clip=v3Retarget(g);if(clip)V3C.act[k]=V3C.mixer.clipAction(clip)}catch(e){}}};
+  /* ================= GRANA: controle financeiro (os números ficam só no aparelho) ================= */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.fngrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.fngrid div{background:var(--sf);border:2.5px solid var(--ol);border-radius:16px;padding:8px 10px;box-shadow:2px 3px 0 var(--ol)}.fngrid small{display:block;color:var(--mu);font-size:11.5px;font-weight:800}.fngrid b{font:600 19px "Fredoka",sans-serif}
+.fnneg{color:var(--bad)!important}.fnpos{color:var(--mi)!important}
+.fnl{list-style:none;margin:0;padding:0}.fnl li{display:grid;grid-template-columns:28px 1fr auto 24px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--ln);font-size:13.5px}.fnl li:first-child{border-top:0}
+.fnl small{display:block;color:var(--mu);font-size:11.5px}.fnl li.ok span b{opacity:.55;text-decoration:line-through}.fnl .fnv{font-weight:800;white-space:nowrap;color:var(--tx)}.fnl .fnx{color:var(--mu);font-size:18px}
+.fnck{width:26px;height:26px;border-radius:8px;border:2.5px solid var(--ol);background:var(--sf);font-weight:900;color:#fff}.fnl li.ok .fnck{background:var(--mi)}
+.fntab{width:100%;border-collapse:collapse;font-size:12px}.fntab th,.fntab td{padding:6px 3px;text-align:right;border-top:1px solid var(--ln)}.fntab th:first-child,.fntab td:first-child{text-align:left;font-weight:800}.fntab tr.at td{background:var(--sf2)}
+.fnbal{background:var(--sky);border:2.5px solid var(--ol);border-radius:18px 18px 18px 4px;padding:10px 12px;margin:10px 0;font-size:13.5px;line-height:1.45}.fnbal b.n{display:block;font-size:11.5px;color:var(--li)}.fnbal ul{margin:4px 0 0;padding-left:18px}
+.fnform{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.fnform label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:800;color:var(--mu)}.fnform input,.fnform select{font:inherit;font-size:15px;padding:8px;border-radius:10px;border:2px solid var(--ol);background:var(--bg);color:var(--tx);width:100%}.fnform .w{grid-column:1/-1}
+</style>`);
+function finD(){S.fin=S.fin||{lanc:[],res:0,meses:3,selic:13.75,pct:100};return S.fin}
+const FIN={ov:null,aba:'mes',m:null,add:false,zero:false,resp:'',sim:null};
+const FIN_DIV=/cart|empr|parcel|d[ií]vid|financ/i;
+const finR=v=>Math.round(v*100)/100;
+const finBRL=(v,c)=>(v<0?'−':'')+'R$ '+Math.abs(v).toLocaleString('pt-BR',c===0?{maximumFractionDigits:0}:{minimumFractionDigits:2,maximumFractionDigits:2});
+const finK=v=>(v<0?'−':'')+Math.abs(Math.round(v)).toLocaleString('pt-BR');
+const finHoje=()=>dkey(new Date()).slice(0,7);
+function finNum(s){s=String(s==null?'':s).trim().replace(/[^\d.,-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return parseFloat(s)}
+function finAddM(m,n){const y=+m.slice(0,4),k=+m.slice(5)-1+n;return (y+Math.floor(k/12))+'-'+pad(((k%12)+12)%12+1)}
+const finNome=m=>MES[+m.slice(5)-1]+' de '+m.slice(0,4),finCurto=m=>MES[+m.slice(5)-1].slice(0,3)+'/'+m.slice(2,4);
+function finTot(m){const L=finD().lanc.filter(x=>x.m===m),s=t=>L.filter(x=>x.t===t).reduce((a,x)=>a+x.v,0),r=s('r'),d=s('d'),i=s('i');return {r,d,i,sobra:finR(r-d-i),L}}
+function finMeses(){return [...new Set(finD().lanc.map(x=>x.m))].sort()}
+function finAcum(m){let a=0;for(const k of finMeses()){if(k>m)break;a+=finTot(k).sobra}return finR(a)}
+function finId(k){return 'f'+Date.now().toString(36)+'_'+k+Math.random().toString(36).slice(2,5)}
+/* ---------- importar o plano (texto colado) ---------- */
+function finLer(txt){const out=[];for(const ln of String(txt||'').split(/\n/)){const p=ln.split(';').map(s=>s.trim());if(p.length<5)continue;const ab=p[0].split('..'),a=ab[0],b=ab[1],v=finNum(p[4]),t=(p[2]||'').toLowerCase()[0];
+    if(!/^\d{4}-\d{2}$/.test(a)||isNaN(v)||!t||!'rdi'.includes(t))continue;let m=a;for(let k=0;k<120;k++){out.push({id:finId(out.length),m,d:p[1]||'Sem nome',t,c:p[3]||'Outros',v:finR(v)});if(!b||m>=b)break;m=finAddM(m,1)}}return out}
+function finImportar(){const el=document.getElementById('fimp'),L=finLer(el&&el.value);if(!L.length){toast('Não encontrei lançamentos nesse texto');return}const D=finD();if(D.lanc.length&&!confirm('Somar '+L.length+' lançamentos aos que já existem?'))return;D.lanc.push(...L);FIN.m=null;save();toast(L.length+' lançamentos importados');finTela()}
+function finApagar(){if(!confirm('Apagar todos os lançamentos do controle financeiro?'))return;finD().lanc=[];FIN.m=null;save();finTela()}
+function finImpBox(){return `<p class="muted" style="font-size:12.5px;margin:6px 0">Cole o texto do seu plano. Uma linha por lançamento: <b>mês;descrição;tipo;categoria;valor</b> (tipo r = entrada, d = saída, i = guardar). O mês pode ser um intervalo, como 2027-01..2027-06.</p><textarea id="fimp" class="qta pq" placeholder="2026-12;Salário;r;Salário;6000"></textarea><button class="go qbig" onclick="finImportar()">Importar</button>`}
+/* ---------- tela ---------- */
+function finAbrir(aba){const ov=document.createElement('div');ov.className='quiz';ov.innerHTML='<div class="qbox" id="finbox" style="padding-top:calc(env(safe-area-inset-top,0px) + 12px)"></div>';document.body.appendChild(ov);FIN.ov=ov;FIN.aba=aba||'mes';FIN.resp='';finTela()}
+function finFechar(){if(FIN.ov)FIN.ov.remove();FIN.ov=null;render()}
+function finMesSel(){if(FIN.m)return FIN.m;const ms=finMeses(),h=finHoje();return FIN.m=ms.includes(h)?h:(ms.find(x=>x>=h)||ms[ms.length-1]||h)}
+function finIr(k){FIN.aba=k;FIN.resp='';finTela();const b=FIN.ov&&FIN.ov.querySelector('.qbox');if(b)b.scrollTop=0}
+function finTela(){const box=FIN.ov&&FIN.ov.querySelector('#finbox');if(!box)return;const abas=[['mes','📅 Mês'],['plano','📈 Plano'],['div','💳 Dívidas'],['inv','🌱 Investir']];
+  box.innerHTML=`<div class="unhead"><h2>Grana</h2><button class="mini" onclick="finFechar()">Sair</button></div><div class="relt">${abas.map(([k,n])=>`<button class="${FIN.aba===k?'on':''}" onclick="finIr('${k}')">${n}</button>`).join('')}</div>${FIN.aba==='plano'?finPlano():FIN.aba==='div'?finDividas():FIN.aba==='inv'?finInvestir():finMes()}`}
+/* ---------- assistente ---------- */
+function finDicas(m){const T=finTot(m),out=[],D=finD();if(!T.L.length)return out;const ac=finAcum(m),prox=finTot(finAddM(m,1));
+  if(T.sobra<0)out.push(`${finNome(m)} fecha <b>${finBRL(-T.sobra)} no vermelho</b>.`+(ac>=0?' A sobra dos meses anteriores cobre, se ela não for gasta antes.':` Somando os meses anteriores, ainda faltam <b>${finBRL(-ac)}</b>: vale adiar uma compra, renegociar uma parcela ou buscar uma renda extra.`));
+  else out.push(`Sobra prevista de <b>${finBRL(T.sobra)}</b>`+(T.i?`, já contando ${finBRL(T.i)} guardados.`:'.'));
+  const ds=T.L.filter(x=>x.t==='d').sort((a,b)=>b.v-a.v)[0];if(ds&&T.r)out.push(`Maior saída: <b>${esc(ds.d)}</b>, ${Math.round(ds.v/T.r*100)}% do que entra.`);
+  for(const x of T.L){if(x.t!=='d'||!/empr|parcel|d[ií]vid|financ/i.test(x.c))continue;const fut=D.lanc.some(y=>y.d===x.d&&y.t==='d'&&y.m>m),ant=D.lanc.some(y=>y.d===x.d&&y.t==='d'&&y.m<m);if(!fut&&ant)out.push(`Última parcela de <b>${esc(x.d)}</b>: libera ${finBRL(x.v)} por mês a partir de ${finNome(finAddM(m,1))}.`)}
+  const ct=L=>L.filter(x=>x.t==='d'&&/cart/i.test(x.c)).reduce((a,x)=>a+x.v,0),cA=ct(T.L),cB=ct(prox.L);if(cA&&cB&&cB<cA-1)out.push(`No mês seguinte o cartão cai ${finBRL(cA-cB)}.`);
+  if(m===finHoje()){const ap=T.L.filter(x=>x.t==='d'&&!x.pg).reduce((a,x)=>a+x.v,0);if(ap)out.push(`Ainda falta pagar <b>${finBRL(ap)}</b> este mês.`)}
+  return out}
+function finGrupos(){const h=finHoje(),G={};for(const x of finD().lanc){if(x.t!=='d'||!FIN_DIV.test(x.c))continue;const g=G[x.d]=G[x.d]||{d:x.d,c:x.c,tot:0,rest:0,n:0,fim:x.m};g.tot+=x.v;if(x.m>g.fim)g.fim=x.m;if(x.m>=h&&!x.pg){g.rest+=x.v;g.n++}}return Object.values(G).sort((a,b)=>a.fim<b.fim?-1:1)}
+function finPerg(k){const D=finD(),h=finHoje();let r='';
+  if(k==='dia'){const m=finMesSel(),T=finTot(m),nd=new Date(+m.slice(0,4),+m.slice(5),0).getDate(),rest=m===h?nd-new Date().getDate()+1:nd;
+    r=T.sobra>0?`Com a sobra de ${finBRL(T.sobra)} em ${finNome(m)}, dá uns <b>${finBRL(T.sobra/rest)} por dia</b> ${m===h?'até o fim do mês ('+rest+' dias)':'ao longo do mês'}. Isso é o que resta depois das contas e do que o plano manda guardar.`:`Em ${finNome(m)} não há sobra: as contas passam do que entra em ${finBRL(-T.sobra)}.`}
+  if(k==='div'){const G=finGrupos().filter(g=>g.rest>0);r=G.length?`Pelo plano, a última parcela é em <b>${finNome(G.map(g=>g.fim).sort().pop())}</b>.<ul>${G.map(g=>`<li>${esc(g.d)}: até ${finCurto(g.fim)} (${finBRL(g.rest)} restantes)</li>`).join('')}</ul>`:'Não encontrei cartão, parcelas ou empréstimos pela frente.'}
+  if(k==='viagem'){const v=((typeof h27==='function'&&h27().viagem)||'2027-11-01').slice(0,7),s=D.lanc.filter(x=>x.t==='i'&&x.m>=h&&x.m<v).reduce((a,x)=>a+x.v,0);
+    r=`Até ${finNome(v)}, o plano guarda <b>${finBRL(s)}</b>`+(D.res?`. Com os ${finBRL(D.res)} que você já tem, são <b>${finBRL(s+D.res)}</b>, sem contar rendimento.`:', sem contar rendimento.')}
+  if(k==='extra')r='Uma ordem que costuma fazer sentido:<ul><li>cobrir os meses que fecham no vermelho;</li><li>adiantar a dívida de juros mais altos (cartão parcelado ou rotativo costuma ser a mais cara);</li><li>completar a reserva de emergência;</li><li>só então investir para objetivos.</li></ul>';
+  FIN.resp=r;finTela()}
+/* ---------- aba Mês ---------- */
+function finLinha(x){return `<li class="${x.pg?'ok':''}"><button class="fnck" aria-label="Marcar como pago ou recebido" onclick="finPg('${x.id}')">${x.pg?'✓':''}</button><span><b>${esc(x.d)}</b><small>${esc(x.c)}</small></span><button class="fnv" onclick="finEdit('${x.id}')">${finBRL(x.v)}</button><button class="fnx" aria-label="Apagar" onclick="finDel('${x.id}')">×</button></li>`}
+function finPg(id){const x=finD().lanc.find(y=>y.id===id);if(x){x.pg=!x.pg;save();finTela()}}
+function finEdit(id){const x=finD().lanc.find(y=>y.id===id);if(!x)return;const v=prompt('Novo valor de "'+x.d+'" em '+finNome(x.m)+':',String(x.v).replace('.',','));if(v==null)return;const n=finNum(v);if(isNaN(n)||n<0){toast('Valor inválido');return}x.v=finR(n);save();finTela()}
+function finDel(id){const D=finD(),x=D.lanc.find(y=>y.id===id);if(!x||!confirm('Apagar "'+x.d+'" de '+finNome(x.m)+'?'))return;const fut=D.lanc.filter(y=>y.d===x.d&&y.t===x.t&&y.m>x.m).length;
+  if(fut&&confirm('Apagar também os '+fut+' meses seguintes de "'+x.d+'"?'))D.lanc=D.lanc.filter(y=>!(y.d===x.d&&y.t===x.t&&y.m>=x.m));else D.lanc=D.lanc.filter(y=>y.id!==id);save();finTela()}
+function finNovo(ev){ev.preventDefault();const f=new FormData(ev.target),v=finNum(f.get('v')),d=(f.get('d')||'').toString().trim(),t=f.get('t'),n=Math.max(1,Math.min(60,+f.get('n')||1));if(!d||isNaN(v)||v<=0){toast('Preencha a descrição e o valor');return}
+  const c=(f.get('c')||'').toString().trim()||(t==='r'?'Receita':t==='i'?'Guardar':'Outros');let m=finMesSel();for(let k=0;k<n;k++){finD().lanc.push({id:finId(k),m,d,t,c,v:finR(v)});m=finAddM(m,1)}FIN.add=false;save();toast('Lançamento adicionado');finTela()}
+function finForm(){return `<form class="agcard fnform" onsubmit="finNovo(event)"><label class="w">Descrição<input name="d" required placeholder="ex.: Mercado"></label><label>Valor (R$)<input name="v" inputmode="decimal" required placeholder="0,00"></label><label>Tipo<select name="t"><option value="d">Saída</option><option value="r">Entrada</option><option value="i">Guardar</option></select></label><label>Categoria<input name="c" placeholder="ex.: Mercado, Cartão"></label><label>Repetir por (meses)<input name="n" type="number" min="1" max="60" value="1"></label><button class="go w">Adicionar em ${finNome(finMesSel())}</button><button type="button" class="mini w" onclick="FIN.add=false;finTela()">Cancelar</button></form>`}
+function finVazio(){return `<section class="agcard"><h3>Comece o seu controle</h3><p class="rtxt">Seus números ficam só neste aparelho e no backup, nunca no código do app.</p>${finImpBox()}<button class="mini" style="width:100%;margin-top:8px" onclick="FIN.zero=true;FIN.add=true;finTela()">Ou começar do zero</button></section>`}
+function finMes(){const D=finD();if(!D.lanc.length&&!FIN.zero)return finVazio();const m=finMesSel(),T=finTot(m),ac=finAcum(m),dic=finDicas(m),uso=T.r?Math.min(100,Math.round((T.d+T.i)/T.r*100)):0;
+  const sec=(t,n)=>{const L=T.L.filter(x=>x.t===t).sort((a,b)=>b.v-a.v);return L.length?`<section class="agcard"><h3>${n}</h3><ul class="fnl">${L.map(finLinha).join('')}</ul></section>`:''};
+  return `<div class="dnav"><button onclick="FIN.m=finAddM('${m}',-1);FIN.resp='';finTela()" aria-label="Mês anterior">‹</button><div><b style="text-transform:capitalize">${finNome(m)}</b><span>${m===finHoje()?'mês atual':m>finHoje()?'previsto':'passado'}</span></div><button onclick="FIN.m=finAddM('${m}',1);FIN.resp='';finTela()" aria-label="Próximo mês">›</button></div>
+  <div class="fngrid"><div><small>Entra</small><b>${finBRL(T.r)}</b></div><div><small>Sai</small><b>${finBRL(T.d)}</b></div><div><small>Guardar</small><b>${finBRL(T.i)}</b></div><div><small>Sobra</small><b class="${T.sobra<0?'fnneg':'fnpos'}">${finBRL(T.sobra)}</b></div></div>
+  <div class="agbar"><i style="width:${uso}%;background:${T.sobra<0?'var(--bad)':'var(--mi)'}"></i></div><p class="muted" style="font-size:12px;margin:4px 0 0">${uso}% do que entra já tem destino · acumulado desde o início do plano: <b class="${ac<0?'fnneg':''}">${finBRL(ac)}</b></p>
+  <div class="fnbal"><b class="n">${esc(tama().guardiao.nome)} · assistente da grana</b>${dic.length?`<ul>${dic.map(x=>`<li>${x}</li>`).join('')}</ul>`:'Sem lançamentos neste mês.'}</div>
+  <div class="chips">${[['dia','Quanto posso gastar por dia?'],['div','Quando fico sem dívidas?'],['viagem','Quanto junto até a viagem?'],['extra','E se entrar um extra?']].map(([k,n])=>`<button onclick="finPerg('${k}')">${n}</button>`).join('')}</div>
+  ${FIN.resp?`<div class="fnbal">${FIN.resp}</div>`:''}
+  ${sec('r','Entradas')}${sec('d','Saídas')}${sec('i','Guardar e investir')}
+  <p class="muted" style="font-size:12px">Toque no quadradinho quando pagar ou receber, e no valor para corrigir.</p>
+  ${FIN.add?finForm():`<button class="go qbig" onclick="FIN.add=true;finTela()">+ Lançamento</button>`}
+  <details class="pall" style="margin-top:14px"><summary>Importar ou apagar</summary>${finImpBox()}<button class="reset" onclick="finApagar()">Apagar todos os lançamentos</button></details>`}
+/* ---------- aba Plano ---------- */
+function finPlano(){const ms=finMeses();if(!ms.length)return '<p class="muted empty">Sem lançamentos ainda. Comece pela aba Mês.</p>';const h=finHoje(),neg=[],L=[];let ac=0,tr=0,td=0,ti=0,min=0,minM='';
+  const rows=ms.map(m=>{const T=finTot(m);ac=finR(ac+T.sobra);tr+=T.r;td+=T.d;ti+=T.i;if(T.sobra<0)neg.push(m);if(ac<min){min=ac;minM=m}
+    return `<tr class="${m===h?'at':''}" onclick="FIN.m='${m}';finIr('mes')"><td>${finCurto(m)}</td><td>${finK(T.r)}</td><td>${finK(T.d)}</td><td>${finK(T.i)}</td><td class="${T.sobra<0?'fnneg':''}">${finK(T.sobra)}</td><td class="${ac<0?'fnneg':''}">${finK(ac)}</td></tr>`}).join('');
+  const uI=Math.min(ms.length-1,12),d0=finTot(ms[0]).d,dN=finTot(ms[uI]).d;
+  L.push(neg.length?`Meses que fecham no vermelho: <b>${neg.map(finCurto).join(', ')}</b>.`:'Nenhum mês fecha no vermelho. 👏');
+  if(minM)L.push(`O ponto mais apertado é <b>${finCurto(minM)}</b>: o acumulado chega a ${finBRL(min)}. Vale ter uma folga ou cortar algo antes dele.`);
+  if(dN<d0)L.push(`Suas saídas caem de ${finBRL(d0,0)} (${finCurto(ms[0])}) para ${finBRL(dN,0)} (${finCurto(ms[uI])}).`);
+  if(ti)L.push(`O plano guarda <b>${finBRL(ti,0)}</b> no período.`);
+  return `<div class="fnbal"><b class="n">${esc(tama().guardiao.nome)} · leitura do plano</b><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+  <section class="agcard"><h3>Mês a mês</h3><table class="fntab"><tr><th>Mês</th><th>Entra</th><th>Sai</th><th>Guarda</th><th>Sobra</th><th>Acum.</th></tr>${rows}<tr><td>Total</td><td>${finK(tr)}</td><td>${finK(td)}</td><td>${finK(ti)}</td><td>${finK(tr-td-ti)}</td><td></td></tr></table>
+  <p class="muted" style="font-size:12px;margin:8px 0 0">Em reais, sem centavos. Toque num mês para abrir. "Acum." é a sobra somada desde o primeiro mês do plano.</p></section>`}
+/* ---------- aba Dívidas ---------- */
+function finDividas(){const G=finGrupos();if(!G.length)return '<p class="muted empty">Nenhum lançamento em categorias de dívida. Use categorias como Cartão, Empréstimos ou Parcelas.</p>';
+  const at=G.filter(g=>g.rest>0),tot=at.reduce((a,g)=>a+g.rest,0),fim=at.map(g=>g.fim).sort().pop();
+  return `<div class="fngrid"><div><small>Falta pagar (previsto)</small><b>${finBRL(tot,0)}</b></div><div><small>Última parcela</small><b>${fim?finCurto(fim):'—'}</b></div></div>
+  ${G.map(g=>{const p=g.tot?Math.round((g.tot-g.rest)/g.tot*100):0;return `<section class="agcard"><div class="ttop"><h3 style="margin:0">${esc(g.d)}</h3><span class="pill">${esc(g.c)}</span></div><p class="rtxt">${g.rest>0?`Restam <b>${finBRL(g.rest)}</b> em ${g.n} ${g.n===1?'mês':'meses'}, até <b>${finNome(g.fim)}</b>.`:'Quitada. 🎉'}</p><div class="agbar"><i style="width:${p}%"></i></div></section>`}).join('')}
+  <details class="pall agcard"><summary>Como sair mais rápido</summary><ol class="rtxt">
+   <li>Descubra o juro de cada dívida (o CET aparece no contrato ou no app do banco). Dinheiro extra rende mais indo para a mais cara.</li>
+   <li>Rotativo e parcelamento da fatura do cartão costumam ter os juros mais altos. Pagar a fatura inteira evita os dois.</li>
+   <li>Se uma parcela aperta, renegociar ou fazer portabilidade pode baixar o juro. Compare sempre o custo total, não só a parcela.</li>
+   <li>Ao antecipar parcelas de empréstimo, você tem direito a desconto proporcional dos juros (art. 52 do Código de Defesa do Consumidor).</li>
+   <li>Quando uma dívida terminar, mande a parcela que sobrou para a próxima dívida ou para a reserva.</li></ol></details>`}
+/* ---------- aba Investir ---------- */
+function finSim(){const D=finD(),P=FIN.sim||(FIN.sim={ap:0,n:12});if(!P.ap){const I=D.lanc.filter(x=>x.t==='i'&&x.v>0);P.ap=I.length?Math.round(I.reduce((a,x)=>a+x.v,0)/I.length):300}
+  const aa=Math.max(0,D.selic-.1)/100*(D.pct/100),im=Math.pow(1+aa,1/12)-1;let bruto=0,ir=0;
+  for(let k=0;k<P.n;k++){const me=P.n-k,fv=P.ap*Math.pow(1+im,me),dias=me*30,al=dias<=180?.225:dias<=360?.2:dias<=720?.175:.15;bruto+=fv;ir+=(fv-P.ap)*al}
+  return {ap:P.ap,n:P.n,inv:P.ap*P.n,bruto,ir,liq:bruto-ir,im}}
+function finSet(k,v){const n=finNum(v);finD()[k]=isNaN(n)?0:(k==='meses'?Math.round(n):n);save();finTela()}
+function finSimSet(k,v){const n=finNum(v);finSim();if(!isNaN(n)&&n>0)FIN.sim[k]=k==='n'?Math.min(360,Math.round(n)):n;finTela()}
+function finInvestir(){const D=finD(),h=finHoje(),fut=finMeses().filter(m=>m>=h),ms=fut.slice(0,6),custo=ms.length?ms.reduce((a,m)=>a+finTot(m).d,0)/ms.length:0,meta=custo*D.meses,pr=meta?Math.min(100,Math.round(D.res/meta*100)):0;
+  let s=D.res,quando='';if(meta&&s<meta)for(const m of fut){s+=finTot(m).i;if(s>=meta){quando=m;break}}
+  const X=finSim(),pm=(X.im*100).toFixed(2).replace('.',','),sel=String(D.selic).replace('.',',');
+  return `<section class="agcard"><h3>🛟 Reserva de emergência</h3>
+   <div class="fnform"><label>Já tenho guardado (R$)<input inputmode="decimal" value="${D.res?String(D.res).replace('.',','):''}" placeholder="0,00" onchange="finSet('res',this.value)"></label><label>Meta<select onchange="finSet('meses',this.value)">${[3,6,12].map(n=>`<option value="${n}" ${D.meses===n?'selected':''}>${n} meses de gastos</option>`).join('')}</select></label></div>
+   <p class="rtxt">Seu gasto médio nos próximos meses é de <b>${finBRL(custo,0)}</b>. Meta: <b>${finBRL(meta,0)}</b>.</p><div class="agbar"><i style="width:${pr}%"></i></div>
+   <p class="muted" style="font-size:12.5px;margin:6px 0 0">${!meta?'Importe o plano para calcular.':D.res>=meta?'Meta batida. 🎉':quando?`Seguindo o que o plano manda guardar, você chega lá em <b>${finNome(quando)}</b>.`:`Pelo plano atual você chega a ${finBRL(s,0)} no fim do período; faltariam ${finBRL(meta-s,0)}.`}</p></section>
+  <section class="agcard"><h3>🧮 Simulador</h3><div class="fnform"><label>Guardar por mês (R$)<input inputmode="decimal" value="${X.ap}" onchange="finSimSet('ap',this.value)"></label><label>Por quantos meses<input type="number" min="1" max="360" value="${X.n}" onchange="finSimSet('n',this.value)"></label><label>Selic (% ao ano)<input inputmode="decimal" value="${sel}" onchange="finSet('selic',this.value)"></label><label>Rende quanto do CDI (%)<input inputmode="decimal" value="${D.pct}" onchange="finSet('pct',this.value)"></label></div>
+   <div class="fngrid"><div><small>Você deposita</small><b>${finBRL(X.inv,0)}</b></div><div><small>Vira (bruto)</small><b>${finBRL(X.bruto,0)}</b></div><div><small>IR estimado</small><b>${finBRL(X.ir,0)}</b></div><div><small>Líquido</small><b class="fnpos">${finBRL(X.liq,0)}</b></div></div>
+   <p class="muted" style="font-size:12px;margin:0">Cerca de ${pm}% ao mês bruto. A conta vale para CDB ou Tesouro Selic, com IR regressivo sobre o rendimento (22,5% até 180 dias, 20% até 360, 17,5% até 720 e 15% depois). É uma estimativa: a taxa muda ao longo do tempo.</p></section>
+  <section class="agcard"><h3>🧭 Para onde vai o que sobra</h3><ol class="rtxt">
+   <li><b>Meses no vermelho primeiro.</b> A sobra de um mês bom cobre o mês apertado antes de virar investimento.</li>
+   <li><b>Dívida cara antes de investir.</b> Juros de cartão e de empréstimo pessoal costumam ser bem maiores do que a renda fixa paga. Quitar ou adiantar é o ganho mais alto e sem risco.</li>
+   <li><b>Reserva de emergência</b> em algo que dá para sacar no mesmo dia e não oscila.</li>
+   <li><b>Objetivos com data</b>, como a viagem: aplicação que vence perto da data.</li>
+   <li><b>Longo prazo</b> só depois dos passos acima.</li></ol></section>
+  <section class="agcard"><h3>📰 Cenário dos juros</h3><p class="rtxt">Selic usada aqui: <b>${sel}% ao ano</b>. Em 4/11/2026 o Copom manteve a taxa em 13,75%, e a reunião seguinte foi marcada para 8 e 9/12/2026. Quando a taxa mudar, atualize o campo do simulador.</p>
+   <p class="rtxt">Com o juro básico nesse nível, aplicações pós-fixadas (atreladas à Selic ou ao CDI) rendem sem oscilar. Se os juros caírem, esse rendimento cai junto. Títulos prefixados e IPCA+ travam a taxa do dia da compra, mas o preço oscila se você vender antes do vencimento.</p></section>
+  <details class="pall agcard"><summary>Opções comuns por objetivo</summary><ul class="rtxt">
+   <li><b>Reserva (saque a qualquer hora):</b> Tesouro Selic, CDB com liquidez diária perto de 100% do CDI ou conta remunerada.</li>
+   <li><b>Até 1 ano (viagem):</b> CDB, LCI ou LCA com vencimento antes da data. LCI e LCA têm carência e hoje são isentas de IR para pessoa física; confirme a regra na hora de aplicar, porque existem projetos para tributar.</li>
+   <li><b>3 anos ou mais:</b> Tesouro IPCA+ (protege da inflação), prefixados e previdência. Renda variável (ações, fundos imobiliários) oscila e pede prazo longo.</li>
+   <li><b>Garantia:</b> CDB, LCI, LCA e poupança têm cobertura do FGC até R$ 250 mil por CPF por instituição. O Tesouro Direto é garantido pelo Tesouro Nacional.</li>
+   <li><b>Poupança:</b> com a Selic alta, costuma render menos que as opções acima.</li></ul></details>
+  <p class="muted" style="font-size:12px">Conteúdo informativo, não é recomendação de investimento. Antes de aplicar, confira taxa, prazo, carência e imposto do produto.</p>`}
+/* ---------- cartão na aba Hoje ---------- */
+function finCard(){const D=finD();if(!D.lanc.length)return `<button class="sosmini" style="background:#DDF3E4" onclick="finAbrir()">💰 Grana · montar meu controle financeiro</button>`;
+  const h=finHoje(),ms=finMeses(),m=ms.includes(h)?h:(ms.find(x=>x>=h)||ms[ms.length-1]),T=finTot(m);
+  return `<button class="sosmini" style="background:${T.sobra<0?'#F6C9C9':'#DDF3E4'}" onclick="FIN.m=null;finAbrir()">💰 ${MES[+m.slice(5)-1]}: ${T.sobra<0?'faltam '+finBRL(-T.sobra):'sobra prevista de '+finBRL(T.sobra)} · abrir Grana</button>`}
+const _vHojeFin=vHoje;vHoje=function(){const h=_vHojeFin();if(dkey(viewDate())!==dkey(new Date()))return h;const j=h.indexOf('<ol class="tl');return j<0?h:h.slice(0,j)+finCard()+h.slice(j)};
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
