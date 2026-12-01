@@ -3745,6 +3745,50 @@ const _c3ArrumarL=c3Arrumar;c3Arrumar=function(){_c3ArrumarL();try{if(!C3.apto||
     if(l.isDirectionalLight){l.color.set(0xFFEBD2);l.intensity=2.4;l.position.set(-1.6,4.2,-.4);l.target.position.set(-3.7,0,1.4);sc.add(l.target);l.castShadow=true;
       const s=l.shadow;s.mapSize.set(1024,1024);s.camera.left=-3;s.camera.right=3;s.camera.top=3;s.camera.bottom=-3;s.camera.near=.5;s.camera.far=12;s.camera.updateProjectionMatrix();s.bias=-.0004;s.normalBias=.03;s.radius=5}}
   sc.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m)m.needsUpdate=true})}catch(e){}};
+    /* ================= DESLIZES: tira XP e registra no diário ================= */
+document.head.insertAdjacentHTML('beforeend',`<style>.dslc button.on{background:#F6C9C9}.dslc button em{color:var(--bad)}</style>`);
+const DSL_MAX=40; // máximo de XP perdido com deslizes por dia
+const DSL_DEF=[['briguei','💢','Briguei ou falei com agressividade',15],['ifood','🛵','Pedi iFood sem precisar',10],['impulso','🛍️','Comprei por impulso',10],
+ ['treino','🛋️','Pulei o treino sem motivo',10],['celular','📱','Fiquei no celular na cama',5],['refri','🥤','Tomei refrigerante',5],['adiei','⏳','Adiei algo importante',5]];
+const DS={ed:false,novo:false,todos:false};
+function dslD(){if(!S.dsl)S.dsl={lista:DSL_DEF.map(([id,ic,n,xp])=>({id,ic,n,xp}))};return S.dsl}
+function dslDia(k){const d=S.days[k];return (d&&d.dsl)||{}}
+function dslXP(k){return Math.min(DSL_MAX,Object.values(dslDia(k)).reduce((a,v)=>a+(+(v&&v.xp)||0),0))}
+function dslT(id){const k=dkey(viewDate()),d=day(k),v=dslD().lista.find(x=>x.id===id);if(!v)return;d.dsl=d.dsl||{};
+  if(d.dsl[id]){if(!confirm('Tirar este deslize do dia?'))return;delete d.dsl[id]}
+  else{const nota=prompt('O que aconteceu? (opcional, só você vê)','');if(nota===null)return;
+    d.dsl[id]={xp:v.xp,n:v.n,ic:v.ic,nota:nota.trim().slice(0,200),t:Date.now()};toast('−'+v.xp+' XP · anotado. Amanhã é outro dia.')}
+  save();render()}
+function dslAdd(ev){ev.preventDefault();const f=new FormData(ev.target);let n=(f.get('n')||'').toString().trim();if(!n)return;
+  let ic='⚠️';const m=n.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.+)$/u);if(m){ic=m[1];n=m[2]}
+  dslD().lista.push({id:'d'+Date.now().toString(36),ic,n:n.slice(0,60),xp:+f.get('x')||10});DS.novo=false;save();render();toast('Deslize adicionado à lista')}
+function dslDel(id){const D=dslD();D.lista=D.lista.filter(x=>x.id!==id);save();render()}
+function vDsl(k,editable){const D=dslD(),m=dslDia(k),n=Object.keys(m).length,xp=dslXP(k);
+  const chips=D.lista.map(v=>{const on=!!m[v.id];
+    return DS.ed?`<button onclick="dslDel('${v.id}')">✕ ${v.ic} ${esc(v.n)}</button>`
+      :`<button class="${on?'on':''}" ${editable?`onclick="dslT('${v.id}')"`:'disabled'}>${on?'✓ ':''}${v.ic} ${esc(v.n)}<em>−${v.xp}</em></button>`}).join('');
+  return `<section class="agcard"><div class="ttop"><h3 style="margin:0">⚠️ Deslizes</h3><span class="pill" style="background:${n?'#F6C9C9':'var(--sf2)'}">${n?n+' no dia · −'+xp+' XP':'nenhum hoje'}</span></div>
+   <div class="chips vitc dslc" style="margin-top:10px">${chips||'<p class="muted">Lista vazia.</p>'}</div>
+   ${DS.novo?`<form class="vitf" onsubmit="dslAdd(event)"><input name="n" placeholder="Ex.: 🍫 Comi doce por ansiedade" required maxlength="60">
+     <select name="x" aria-label="Pontos"><option value="5">−5</option><option value="10" selected>−10</option><option value="15">−15</option><option value="20">−20</option></select>
+     <button class="go">Adicionar</button></form>`:''}
+   <div class="pfoot"><button class="mini" onclick="DS.novo=!DS.novo;DS.ed=false;render()">${DS.novo?'Fechar':'+ Novo deslize'}</button><button class="mini" onclick="DS.ed=!DS.ed;DS.novo=false;render()">${DS.ed?'Pronto':'Editar lista'}</button></div>
+   <p class="muted" style="font-size:12px;margin:8px 0 0">${DS.ed?'Toque num item para tirar da lista. O que já foi registrado continua no diário.':`Cada deslize tira XP (até ${DSL_MAX} por dia) e fica no diário em Jornada › Trajetória. Não mexe na ofensiva.`}</p></section>`}
+// XP: desconta do "XP no dia" e do nível
+const _dayXPd=dayXP;dayXP=function(k){return _dayXPd(k)-dslXP(k)};
+// aba Hoje: logo abaixo das Pequenas vitórias
+const _vHojeD=vHoje;vHoje=function(){const h=_vHojeD(),k=dkey(viewDate()),ed=k===dkey(new Date())||k===dkey(new Date(Date.now()-864e5));
+  const j=h.indexOf('<ol class="tl');return j<0?h:h.slice(0,j)+vDsl(k,ed)+h.slice(j)};
+// Jornada › Trajetória: diário dos deslizes
+function dslTodos(){const out=[];for(const k of Object.keys(S.days).sort().reverse()){const m=S.days[k]&&S.days[k].dsl;if(!m)continue;for(const id in m)out.push({k,id,...m[id]})}return out}
+const _vTrajD=vTraj;vTraj=function(){const L=dslTodos();if(!L.length)return _vTrajD();
+  const c={};let xp=0;for(const x of L){c[x.id]=c[x.id]||{n:x.n,ic:x.ic,q:0};c[x.id].q++}
+  for(const k in S.days)xp+=dslXP(k);
+  const top=Object.values(c).sort((a,b)=>b.q-a.q).slice(0,3).map(x=>`${x.ic} ${esc(x.n)} (${x.q}×)`).join(' · ');
+  const lista=(DS.todos?L:L.slice(0,8)).map(x=>`<li><b>${new Date(x.k+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short'})} · ${x.ic} ${esc(x.n)} · −${x.xp} XP</b><span>${esc(x.nota||'Sem anotação')}</span></li>`).join('');
+  return `<section class="agcard"><h3>⚠️ Diário de deslizes</h3><p class="rtxt"><b>${L.length}</b> no total · <b>−${xp} XP</b>. Mais frequentes: ${top}.</p>
+   <ul class="hist">${lista}</ul>${L.length>8?`<button class="lnk" onclick="DS.todos=!DS.todos;render()">${DS.todos?'Ver menos':'Ver todos ('+L.length+')'}</button>`:''}
+   <p class="muted" style="font-size:12px;margin:8px 0 0">Repare no que se repete e em que situação: é a pista do que ajustar.</p></section>`+_vTrajD()};
 
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
