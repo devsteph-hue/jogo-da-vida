@@ -3789,6 +3789,78 @@ const _vTrajD=vTraj;vTraj=function(){const L=dslTodos();if(!L.length)return _vTr
   return `<section class="agcard"><h3>⚠️ Diário de deslizes</h3><p class="rtxt"><b>${L.length}</b> no total · <b>−${xp} XP</b>. Mais frequentes: ${top}.</p>
    <ul class="hist">${lista}</ul>${L.length>8?`<button class="lnk" onclick="DS.todos=!DS.todos;render()">${DS.todos?'Ver menos':'Ver todos ('+L.length+')'}</button>`:''}
    <p class="muted" style="font-size:12px;margin:8px 0 0">Repare no que se repete e em que situação: é a pista do que ajustar.</p></section>`+_vTrajD()};
+  /* ================= KIT NOVO (14 kg de anilhas + barra + kettlebell) E FINALIZADORES DE GLÚTEO ================= */
+const HN={
+ h_ponte_pulso:['Ponte unilateral pulsando com caneleira','ponte','Deitada, uma perna apoiada e a outra esticada para cima, caneleira na coxa. Suba o quadril, fique em cima e faça pulsos curtos de 2 a 3 cm apertando o glúteo. Quadril nivelado, sem girar.','ponte unilateral pulsando gluteo caneleira'],
+ h_ponte_chute:['Ponte com chute','ponte','Na ponte, estenda uma perna para cima e chute devagar em direção ao teto, contraindo o glúteo do lado que está apoiado. Quadril alto e nivelado.','ponte de gluteo com chute caneleira'],
+ h_frog:['Sapinho (frog pump)','ponte','Deitada, solas dos pés juntas e joelhos abertos. Suba o quadril apertando o glúteo, segure 1 s e desça sem relaxar totalmente. Caneleira na altura do quadril.','frog pump gluteo em casa'],
+ h_b_agach:['Agachamento com barra (kit)','agachamento','Barra montada com o conector acolchoado, apoiada no alto das costas. Desça em 3 s, joelhos na direção dos pés, tronco firme. Prenda as anilhas com trava.','agachamento com barra livre iniciante'],
+ h_k_sumo:['Agachamento sumô com kettlebell','agachamento','Pés bem abertos, pontas para fora, kettlebell na vertical com as duas mãos entre as pernas. Desça com o tronco reto.','agachamento sumo com kettlebell'],
+ h_b_stiff:['Stiff com barra (kit)','terra','Barra raspando as coxas, joelhos destravados e fixos. Quadril para trás, costas retas, desça em 3 a 4 s até alongar o posterior.','stiff com barra tecnica'],
+ h_b_hip:['Elevação pélvica com barra (kit)','elevacao','Costas apoiadas no sofá (ponta das escápulas), barra com o conector acolchoado sobre o quadril. Suba até o tronco ficar paralelo ao chão e segure 2 s apertando o glúteo.','hip thrust com barra em casa no sofa'],
+ h_k_bulgaro:['Búlgaro com kettlebell (goblet)','afundo','Pé de trás apoiado no sofá, kettlebell junto ao peito. Desça reto e suba empurrando com a perna da frente.','agachamento bulgaro com kettlebell goblet']};
+for(const id in HN){const [n,b,tip,yt]=HN[id];EX[id]={...EX[b],n,tip};if(typeof EXI!=='undefined'&&EXI[b])EXI[id]=EXI[b];EXYT[id]=yt}
+
+Object.assign(H27,{
+ A:['A · Pernas (quadríceps + interno de coxa)',[
+  ['h_ext_canel',3,15,20,45,null,'Pré-exaustão: segure 2 s em cima','2 kg'],
+  ['h_b_agach',4,8,12,90,null,'Descida em 3 s, pausa de 1 s embaixo','Barra 14 kg (kit)'],
+  ['h_goblet',4,10,12,75,null,'Descida em 4 s, em "1 e ½"','Kettlebell 14 kg (kit)'],
+  ['h_stepup',3,10,12,60,'repetições / perna',null,'2×5 kg'],
+  ['h_calc',3,15,20,60,null,'Descida em 3 s, pausa de 1 s','2×5 kg'],
+  ['h_aducao',3,15,20,45,'repetições / lado','Segure 2 s em cima','2 kg'],
+  ['h_cadeirinha',2,45,60,60,'segundos',null,'']]],
+ B:['B · Superiores 1 (costas, ombros, bíceps) + abdômen',[
+  ['h_remada',4,12,15,60,null,'Descida em 3 s, aperte 1 s em cima','2×7 kg (kit)'],
+  ['r_remada_unil',3,12,15,45,'repetições / lado','Descida em 3 s','7 kg (kit)'],
+  ['h_pullapart',3,20,20,30,null,null,'elástico'],
+  ['r_desenv_halt',3,10,12,60,null,'Sentada, descida em 3 s','2×5 kg'],
+  ['r_elev_lateral',3,12,12,60,null,'Bi-set: emende 10 parciais (só a metade de cima)','2×3 a 4 kg (kit)'],
+  ['rosca',3,10,12,45,'repetições / braço','Alternada, descida em 3 s','2×5 kg'],
+  ['h_rodinha',3,6,10,60,null,'Só até onde a lombar não afunda',''],
+  ['r_deadbug',3,10,10,45,'repetições / lado','Com caneleira','2 kg']]],
+ C:['C · Glúteos (glúteo médio) + posteriores + corda',[
+  ['h_abd_lat',3,15,15,30,'repetições / lado','Pré-exaustão: + 10 pulsos no fim','2 kg + mini band'],
+  ['h_stiff_unil',4,8,12,75,'repetições / perna','Descida em 3 s. Comece com 2×5 kg e evolua para o kettlebell','2×5 kg → kettlebell 14 kg'],
+  ['h_agach_lat',3,10,12,60,'repetições / lado','Descida em 3 s','Kettlebell 14 kg (kit)'],
+  ['h_ponte_pulso',3,20,20,45,'repetições / perna','Finalizador: pulsos curtos no topo','2 kg'],
+  ['h_coice4',3,15,20,45,'repetições / perna','Finalizador: segure 2 s em cima','2 kg'],
+  ['h_flexora',3,12,15,45,null,'Descida em 3 s','2 kg'],
+  ['r_miniband',3,15,15,30,'passos / lado','Bi-set com o fire hydrant (próximo)','mini band'],
+  ['h_fire',3,15,15,60,'repetições / perna',null,'mini band'],
+  ['h_corda',1,10,12,30,'min (40 s pulando / 20 s parada)',null,'']]],
+ D:['D · Pernas (glúteo pesado + unilateral + adutores)',[
+  ['h_pelv_band',2,20,20,45,null,'Pré-exaustão: + 15 parciais no topo','mini band'],
+  ['h_b_hip',4,8,12,90,null,'Segure 2 s em cima. Quando ficar fácil, apoie também os halteres 2×5 kg no quadril','Barra 14 kg (até 24 kg com os halteres)'],
+  ['h_b_stiff',4,10,12,75,null,'Descida em 4 s','Barra 14 kg (kit)'],
+  ['h_k_bulgaro',3,8,10,75,'repetições / perna','Descida em 3 s, pausa de 1 s','Kettlebell 14 kg (kit)'],
+  ['h_k_sumo',4,12,15,60,null,'Descida em 3 s, pausa de 1 s','Kettlebell 14 kg (kit)'],
+  ['h_ponte_chute',3,15,15,45,'repetições / perna','Finalizador: chute devagar, aperte o glúteo','2 kg'],
+  ['h_frog',3,15,15,45,null,'Finalizador: segure 1 s em cima','2 kg'],
+  ['h_pant_unil',3,15,20,30,'repetições / perna','Segure 2 s em cima','5 kg']]],
+ E:['E · Superiores 2 (ombros, tríceps, peito) + abdômen + HIIT',[
+  ['flexao',3,6,15,60,null,'Até onde der com boa técnica: joelhos → inclinada → completa',''],
+  ['h_supino_chao',3,12,15,60,null,'Descida em 3 s, pausa de 1 s','2×7 kg (kit)'],
+  ['h_arnold',3,10,12,60,null,'Descida em 3 s','2×4 kg (kit)'],
+  ['r_triceps_overhead',3,12,12,60,null,'Um halter com as 2 mãos. Bi-set com o mergulho (próximo)','7 kg (kit)'],
+  ['mergulho',3,8,15,60,null,'No sofá, até onde der',''],
+  ['h_front',2,12,12,45,'repetições / braço',null,'2×3 kg (kit)'],
+  ['h_rodinha',3,6,10,60,null,'Só até onde a lombar não afunda',''],
+  ['h_hollow',3,20,40,45,'segundos',null,''],
+  ['h_hiit',1,8,10,30,'rounds (30 s forte / 60 s leve)',null,'']]]});
+H27F[1][3]='Hipertrofia de pernas e glúteos. Com o kit de 14 kg, a carga sobe com descida mais lenta, pausas e mais repetições; só pense em mais anilhas se o kit ficar leve.';
+
+/* card "Meu equipamento" no plano em casa */
+const _vCasa27Kit=vCasa27;vCasa27=function(){const h=_vCasa27Kit();if(!h27().on)return h;const j=h.indexOf('<details class="pall">');
+  const kit=`<details class="pall"><summary>Meu equipamento e o kit de 14 kg</summary><ol class="rtxt">
+   <li><b>As anilhas são as mesmas para tudo.</b> Os 14 kg viram a barra, o kettlebell ou os halteres (por exemplo 2×7 kg), mas não ao mesmo tempo. Por isso cada treino usa um tipo de cada vez.</li>
+   <li><b>Pernas e glúteo:</b> barra 14 kg (agachamento, elevação pélvica, stiff) e kettlebell 14 kg (goblet, sumô, búlgaro, agachamento lateral). Na elevação pélvica, quando 14 kg ficar fácil, apoie também os halteres de 5 kg no quadril (24 kg).</li>
+   <li><b>Superiores:</b> monte pares de halteres menores com as anilhas (2×3, 2×4 ou 2×7 kg) para ombro, remada e supino. O peso exato depende das anilhas do seu kit, então monte o par mais próximo.</li>
+   <li><b>Caneleiras de 2 kg:</b> ficam como finalizadores de glúteo (ponte pulsando, ponte com chute, sapinho e coice em 4 apoios).</li>
+   <li><b>Porções do glúteo:</b> superior = elevação pélvica, ponte pulsando e sapinho; médio = abduções, fire hydrant e mini band; inferior = stiff, búlgaro, sumô e coice.</li>
+   <li><b>Segurança:</b> use as travas das anilhas, aperte bem o conector da barra e não use a barra de apoio instável. Se não tiver rack, tire a barra do chão só para o stiff e a elevação pélvica, e agache sem exagerar na carga.</li></ol>
+   <p class="rtxt">Sobre o culote: nenhum exercício derrete gordura de um ponto só. O que o treino faz é aumentar glúteo médio e coxa, que muda o desenho do quadril. A gordura da lateral sai com o conjunto: proteína, passos e sono.</p></details>`;
+  return j<0?h:h.slice(0,j)+kit+h.slice(j)};
 
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
