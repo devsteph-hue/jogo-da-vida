@@ -3861,51 +3861,131 @@ const _vCasa27Kit=vCasa27;vCasa27=function(){const h=_vCasa27Kit();if(!h27().on)
    <li><b>Segurança:</b> use as travas das anilhas, aperte bem o conector da barra e não use a barra de apoio instável. Se não tiver rack, tire a barra do chão só para o stiff e a elevação pélvica, e agache sem exagerar na carga.</li></ol>
    <p class="rtxt">Sobre o culote: nenhum exercício derrete gordura de um ponto só. O que o treino faz é aumentar glúteo médio e coxa, que muda o desenho do quadril. A gordura da lateral sai com o conjunto: proteína, passos e sono.</p></details>`;
   return j<0?h:h.slice(0,j)+kit+h.slice(j)};
-  # -*- coding: utf-8 -*-
-# adicionar_calorias.py - coloca a calculadora de calorias dentro do index.html
-import os, sys, shutil
-
-PASTA = os.path.dirname(os.path.abspath(__file__))
-HTML = os.path.join(PASTA, "index.html")
-JS = os.path.join(PASTA, "kcal_bloco.js")
-BACKUP = os.path.join(PASTA, "index_backup_antes_calorias.html")
-MARCA = "/* ===== CALORIAS ===== */"
-ANCORA = "boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);"
-
-
-def main():
-    for arq in (HTML, JS):
-        if not os.path.exists(arq):
-            print("Não achei o arquivo:", arq)
-            return 2
-    with open(HTML, encoding="utf-8", newline="") as f:
-        original = f.read()
-    with open(JS, encoding="utf-8", newline="") as f:
-        bloco = f.read().replace("\r\n", "\n").strip("\n")
-    crlf = "\r\n" in original
-    texto = original.replace("\r\n", "\n")
-    if MARCA in texto:
-        print("A calculadora já está no index.html. Nada a fazer.")
-        return 0
-    if MARCA not in bloco:
-        print("O kcal_bloco.js não parece ser o certo (falta a primeira linha de comentário).")
-        return 2
-    if texto.count(ANCORA) != 1:
-        print("Não mexi em nada: não achei o ponto de encaixe no index.html (a linha do boot).")
-        print("Me mande o index.html atual para eu ajustar.")
-        return 2
-    novo = texto.replace(ANCORA, bloco + "\n\n" + ANCORA, 1)
-    shutil.copy2(HTML, BACKUP)
-    if crlf:
-        novo = novo.replace("\n", "\r\n")
-    with open(HTML, "w", encoding="utf-8", newline="") as f:
-        f.write(novo)
-    print("Pronto. Cópia do arquivo antigo: index_backup_antes_calorias.html")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+  /* ===== CALORIAS ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.subsw button{font-size:12px;padding:10px 2px}
+.kcl{margin-top:8px}.kcl button{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;text-align:left;padding:8px 10px;margin-bottom:6px;border:2px solid var(--ln);border-radius:12px;background:var(--sf);color:var(--tx);font-weight:800;font-size:13.5px}
+.kcl small{display:block;color:var(--mu);font-weight:600;font-size:11.5px}.kcl em{font-style:normal;color:var(--pe2);white-space:nowrap}
+.kcm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.kcm div{background:var(--sf2);border-radius:12px;padding:6px 2px;text-align:center}.kcm b{display:block;font-size:15px}.kcm small{font-size:11px;color:var(--mu)}
+</style>`);
+const KCF=[
+['ovoc','Ovo cozido','1 unidade',72,6.3,.4,5],['ovom','Ovo mexido ou frito','1 unidade',95,6.3,.5,7.5],
+['arroz','Arroz branco cozido','4 colheres de sopa (100 g)',128,2.5,28,.2],['arrint','Arroz integral cozido','4 colheres de sopa (100 g)',124,2.6,26,1],
+['feij','Feijão cozido','1 concha (100 g)',77,4.5,14,.5],['lent','Lentilha cozida','1 concha (100 g)',100,8,16,.5],
+['peitog','Peito de frango grelhado','1 filé (100 g)',159,32,0,2.5],['coxa','Coxa ou sobrecoxa assada sem pele','1 unidade (100 g)',195,26,0,10],
+['frdes','Frango desfiado cozido','3 colheres de sopa (60 g)',100,18,0,2.5],['carmo','Carne moída refogada','3 colheres de sopa (80 g)',175,28,0,6],
+['bife','Bife grelhado (patinho)','1 bife (100 g)',219,35.9,0,7.3],['figa','Fígado bovino grelhado','1 bife (100 g)',225,29.9,4.2,9],
+['peixe','Peixe grelhado (tilápia)','1 filé (100 g)',128,26,0,2.7],['sard','Sardinha em lata','1 lata (escorrida)',170,20,0,10],
+['atum','Atum em lata (ao natural)','1 lata (escorrida)',90,20,0,1],['leite','Leite integral','1 copo (200 ml)',122,6.4,9.4,6.6],
+['iog','Iogurte natural','1 pote (170 g)',90,6,8,4],['qmin','Queijo minas frescal','1 fatia (30 g)',80,5.4,.9,6],
+['qmus','Queijo muçarela','1 fatia (20 g)',64,4.5,.6,5],['aveia','Aveia em flocos','3 colheres de sopa (30 g)',117,4,20,2.5],
+['cusc','Cuscuz de flocão cozido','1 fatia (100 g)',113,2.2,25,.7],['tapi','Tapioca simples','1 unidade média (50 g)',110,0,27,0],
+['mcx','Macaxeira cozida','1 pedaço (100 g)',125,.6,30,.3],['bdoce','Batata-doce cozida','1 pedaço (100 g)',77,.6,18,.1],
+['batin','Batata inglesa cozida','1 média (100 g)',52,1.2,12,0],['paof','Pão francês','1 unidade (50 g)',150,4.7,29,1.6],
+['paoi','Pão integral','1 fatia (25 g)',63,2.5,11.5,.8],['macr','Macarrão cozido','1 pegador (100 g)',122,4,25,.5],
+['pasta','Pasta de amendoim','1 colher de sopa (15 g)',90,3.5,3,7.5],['amend','Amendoim','1 punhado (30 g)',170,7.5,5,14],
+['azei','Azeite ou óleo','1 colher de chá (5 g)',44,0,0,5],['mant','Manteiga','1 colher de chá (5 g)',36,0,0,4],
+['banana','Banana prata','1 unidade média',90,1.2,24,.2],['mac','Maçã','1 média',80,.4,21,.2],
+['laranja','Laranja','1 unidade',60,1.2,15,.2],['mamao','Mamão','1 fatia (170 g)',65,1,17,.2],
+['melan','Melancia','1 fatia (200 g)',60,1.2,15,.3],['manga','Manga','1/2 unidade',70,.6,18,.3],
+['abac','Abacate','2 colheres de sopa (60 g)',100,1,5,9],['tomate','Tomate','1 unidade (100 g)',18,.9,3.9,.2],
+['cenoura','Cenoura cozida','1/2 xícara (100 g)',30,.8,7,.2],['abob','Abóbora cozida','1/2 xícara (100 g)',29,.8,6.5,.2],
+['chuchu','Chuchu cozido','1/2 xícara (100 g)',19,.4,4.8,0],['salada','Salada de folhas com tomate','1 prato',25,1.5,5,.3],
+['couve','Couve refogada','2 colheres de sopa (50 g)',45,1.5,3,3],['refri','Refrigerante','1 copo (200 ml)',85,0,21,0],
+['sucol','Suco de laranja natural','1 copo (200 ml)',90,1.5,21,.3],['cafes','Café com açúcar','1 xícara (50 ml)',30,0,7.5,0],
+['cafe','Café sem açúcar','1 xícara (50 ml)',3,.2,.5,0],['acuc','Açúcar','1 colher de chá (5 g)',20,0,5,0],
+['crack','Biscoito cream cracker','3 unidades (30 g)',130,2.7,20.5,4.5],['choc','Chocolate ao leite','1 quadrado (10 g)',55,.7,5.5,3.3],
+['pizza','Pizza','1 fatia',270,11,30,11],['coxin','Coxinha','1 unidade (80 g)',220,6,25,10],
+['pqueijo','Pão de queijo','1 unidade (30 g)',100,2,11,5.5],['bolo','Bolo simples','1 fatia (60 g)',190,3.5,30,6],
+['sorv','Sorvete','1 bola (60 g)',120,2,16,5],['cerv','Cerveja','1 lata (350 ml)',145,1,12,0],
+['vinho','Vinho tinto','1 taça (150 ml)',125,0,4,0],['mel','Mel','1 colher de sopa (20 g)',60,0,16,0],
+['presun','Presunto','1 fatia (15 g)',20,2.5,.2,1],['requ','Requeijão cremoso','1 colher de sopa (30 g)',65,1.5,1,6]];
+const KC={dia:null,q:'',sel:null,qt:1,ref:'almoco',novo:false,perf:false};
+const KC_REF=[['cafe','Café'],['almoco','Almoço'],['lanche','Lanche'],['jantar','Jantar'],['outro','Outros']];
+const kcN=v=>{const n=parseFloat(String(v==null?'':v).trim().replace(',','.'));return isNaN(n)?NaN:n};
+const kcF=v=>String(Math.round(v*10)/10).replace('.',',');
+const kcSem=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function kcD(){const D=S.kcal=S.kcal||{};if(!D.dias)D.dias={};if(!D.meus)D.meus=[];if(!D.equip)D.equip={corda:false,pesos:false,band:false};if(D.perfil===undefined)D.perfil=null;return D}
+function kcAll(){return KCF.concat(kcD().meus.map(x=>[x.id,x.n,x.por,x.k,x.p,x.c,x.g]))}
+function kcTot(k){const t={k:0,p:0,c:0,g:0};for(const e of kcD().dias[k]||[]){const q=e.qt||1;t.k+=e.k*q;t.p+=e.p*q;t.c+=e.c*q;t.g+=e.g*q}return t}
+function kcMeta(){const P=kcD().perfil;if(!P)return null;const h=P.altura,w=P.peso,bmr=10*w+6.25*h-5*P.idade+(P.sexo==='m'?5:-161),tdee=bmr*P.ativ,imc=w/Math.pow(h/100,2);
+ let obj=P.obj,forcou=false;if(imc<18.5&&obj!=='manut'){obj='manut';forcou=true}
+ const fa={recomp:.9,def:.82,manut:1}[obj]||1,meta=Math.round(Math.max(1200,bmr,tdee*fa)/10)*10,p=Math.round(1.8*w),g=Math.round(.8*w),c=Math.max(0,Math.round((meta-4*p-9*g)/4));
+ return {bmr:Math.round(bmr),tdee:Math.round(tdee),meta,p,g,c,imc,obj,forcou}}
+function kcPerfilForm(){const D=kcD(),P=D.perfil||{},ult=(S.body||[]).filter(x=>x.weight!=null).sort((a,b)=>a.date<b.date?-1:1).pop(),pesoPad=P.peso||(ult?ult.weight:'');
+ const op=(v,sel,t)=>`<option value="${v}" ${String(sel)===String(v)?'selected':''}>${t}</option>`;
+ return `<header class="ph"><h1>Calorias</h1><p class="muted">Calcule a sua meta e anote o que come. Os números são estimativas, não prescrição.</p></header>
+ <form class="agcard fnform" onsubmit="kcSalvarPerfil(event)">
+  <label>Sexo<select name="sexo">${op('f',P.sexo||'f','Feminino')}${op('m',P.sexo,'Masculino')}</select></label>
+  <label>Idade<input name="idade" inputmode="numeric" value="${P.idade||''}" required></label>
+  <label>Altura (cm)<input name="altura" inputmode="decimal" value="${P.altura||''}" required></label>
+  <label>Peso (kg)<input name="peso" inputmode="decimal" value="${pesoPad}" required></label>
+  <label class="w">Atividade no dia a dia<select name="ativ">${[[1.2,'Quase parada (home office, sem treino)'],[1.35,'Leve (treina 1 a 2 vezes por semana)'],[1.45,'Moderada (treina 3 a 4 vezes)'],[1.6,'Alta (treina 5 vezes ou mais e anda bastante)']].map(([v,t])=>op(v,P.ativ||1.45,t)).join('')}</select></label>
+  <label class="w">Objetivo<select name="obj">${[['recomp','Recomposição (déficit leve, −10%)'],['def','Definição (déficit moderado, −18%)'],['manut','Manutenção']].map(([v,t])=>op(v,P.obj||'recomp',t)).join('')}</select></label>
+  <button class="go w">Salvar e calcular</button>${D.perfil?'<button type="button" class="mini w" onclick="KC.perf=false;render()">Cancelar</button>':''}</form>
+ <p class="muted" style="font-size:12px">Fórmula de Mifflin-St Jeor multiplicada pela atividade. Proteína em 1,8 g por kg e gordura em 0,8 g por kg. A meta nunca fica abaixo de 1.200 kcal nem do seu gasto basal. Se o IMC estiver abaixo de 18,5, o app usa manutenção.</p>`}
+function kcSalvarPerfil(ev){ev.preventDefault();const f=new FormData(ev.target),idade=kcN(f.get('idade'));let h=kcN(f.get('altura'));const w=kcN(f.get('peso'));if(h<3)h*=100;
+ if(!(idade>=18&&idade<=80)){toast('O contador é para adultos de 18 a 80 anos');return}
+ if(!(h>=120&&h<=220)||!(w>=35&&w<=200)){toast('Confira a altura (cm) e o peso (kg)');return}
+ kcD().perfil={sexo:f.get('sexo'),idade:Math.round(idade),altura:h,peso:w,ativ:kcN(f.get('ativ'))||1.45,obj:f.get('obj')};KC.perf=false;save();render();toast('Meta calculada')}
+function kcListaHTML(){const D=kcD(),q=kcSem(KC.q).trim(),all=kcAll();let L;
+ if(q)L=all.filter(x=>q.split(/\s+/).every(t=>kcSem(x[1]).includes(t))).slice(0,10);
+ else{const ids=[];for(const k of Object.keys(D.dias).sort().reverse()){for(const e of D.dias[k].slice().reverse()){if(e.f&&!ids.includes(e.f))ids.push(e.f);if(ids.length>=8)break}if(ids.length>=8)break}
+  L=ids.map(i=>all.find(x=>x[0]===i)).filter(Boolean);if(L.length<8)L=L.concat(all.filter(x=>!ids.includes(x[0])).slice(0,8-L.length))}
+ return L.length?L.map(x=>`<button onclick="KC.sel='${x[0]}';KC.qt=1;render();kcRolar()"><span>${esc(x[1])}<small>${esc(x[2])}</small></span><em>${Math.round(x[3])} kcal</em></button>`).join(''):'<p class="muted" style="font-size:12.5px">Não achei. Cadastre abaixo em "Cadastrar um alimento".</p>'}
+function kcLista(){const el=document.getElementById('kclist');if(el)el.innerHTML=kcListaHTML()}
+function kcRolar(){setTimeout(()=>{const e=document.getElementById('kcpanel');if(e)e.scrollIntoView({block:'center',behavior:'smooth'})},50)}
+function kcAdd(){const f=kcAll().find(x=>x[0]===KC.sel);if(!f)return;const D=kcD(),k=KC.dia||dkey(new Date()),qt=KC.qt>0?KC.qt:1;
+ (D.dias[k]=D.dias[k]||[]).push({id:'e'+Date.now().toString(36),f:f[0],n:f[1],por:f[2],k:f[3],p:f[4],c:f[5],g:f[6],qt,ref:KC.ref});
+ KC.sel=null;KC.q='';KC.qt=1;save();render();toast('Anotado: '+f[1])}
+function kcDel(id){const D=kcD(),k=KC.dia||dkey(new Date());D.dias[k]=(D.dias[k]||[]).filter(e=>e.id!==id);save();render()}
+function kcDia(n){const b=new Date((KC.dia||dkey(new Date()))+'T12:00:00');b.setDate(b.getDate()+n);const k=dkey(b);KC.dia=(k>=dkey(new Date()))?null:k;render()}
+function kcEq(k){const D=kcD();D.equip[k]=!D.equip[k];save();render()}
+function kcNovoAl(ev){ev.preventDefault();const f=new FormData(ev.target),n=(f.get('n')||'').toString().trim(),por=(f.get('por')||'').toString().trim(),k=kcN(f.get('k'));
+ if(!n||!por||!(k>=0)){toast('Preencha nome, porção e calorias');return}
+ const z=v=>{const x=kcN(v);return x>0?x:0};kcD().meus.push({id:'m'+Date.now().toString(36),n:n.slice(0,50),por:por.slice(0,40),k,p:z(f.get('p')),c:z(f.get('c')),g:z(f.get('g'))});KC.novo=false;KC.q=n;save();render();toast('Alimento salvo')}
+function kcDelAl(id){if(!confirm('Apagar este alimento da sua lista?'))return;const D=kcD();D.meus=D.meus.filter(x=>x.id!==id);save();render()}
+function kcTreino(exc,w){const D=kcD(),alvo=exc<200?150:exc<300?250:350;
+ const O=[['Caminhada rápida',4.3,'ritmo em que ainda dá para conversar',null],['Circuito com peso do corpo',5,'agachamento, afundo, flexão e prancha, com pouco descanso',null],['Circuito com halteres, barra ou kettlebell',5,'agachamento, stiff, remada e desenvolvimento','pesos'],['Corda',10,'40 s pulando e 20 s parada','corda'],['Glúteo com mini band e caneleira',3.5,'abdução, fire hydrant e ponte','band']].filter(o=>!o[3]||D.equip[o[3]]);
+ const li=O.map(([n,met,d])=>{const min=Math.min(45,Math.max(5,Math.round(alvo*60/(met*w)/5)*5)),k=Math.round(met*w*min/60);return `<li style="grid-template-columns:1fr auto auto"><span>${n}<small>${d}</small></span><b>${min} min</b><em style="width:auto">≈${k} kcal</em></li>`}).join('');
+ const eq=[['corda','Corda'],['pesos','Halteres, barra ou kettlebell'],['band','Mini band e caneleira']].map(([k,n])=>`<button class="${D.equip[k]?'on':''}" onclick="kcEq('${k}')">${n}</button>`).join('');
+ return `<section class="agcard"><h3>🏃 Treino adaptado (opcional)</h3><p class="rtxt">Você passou da meta em cerca de <b>${Math.round(exc)} kcal</b>. Se quiser gastar uns <b>${alvo} kcal</b> a mais, estas são opções de até 45 min:</p><ul class="rlist">${li}</ul>
+  <p class="muted" style="font-size:12.5px;margin:8px 0 4px">O que você tem em casa:</p><div class="chips">${eq}</div>
+  <p class="muted" style="font-size:12px;margin:8px 0 0">O gasto é estimado (MET × peso × tempo) e o real varia bastante. Um dia acima da meta não estraga nada: o que conta é a média da semana. Você não precisa "pagar" a comida com treino. Se isso virar culpa ou compensação em toda refeição, converse com um profissional.</p></section>`}
+function vKcal(){const D=kcD(),M=kcMeta();if(!M||KC.perf)return kcPerfilForm();
+ const hj=dkey(new Date()),k=KC.dia||hj,E=D.dias[k]||[],T=kcTot(k),w=D.perfil.peso,over=T.k>M.meta+80;
+ const lab=k===hj?'Hoje':new Date(k+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+ const bar=(n,v,m,u,cor)=>`<p class="muted" style="margin:8px 0 2px;font-size:12.5px">${n}: <b>${kcF(v)}</b> de ${m} ${u}</p><div class="agbar"><i style="width:${Math.min(100,Math.round(v/(m||1)*100))}%;background:${cor}"></i></div>`;
+ const grp=KC_REF.map(([r,n])=>{const L=E.filter(e=>(e.ref||'outro')===r);if(!L.length)return '';const s=L.reduce((a,e)=>a+e.k*(e.qt||1),0);
+  return `<p class="fecat">${n} · ${Math.round(s)} kcal</p><ul class="fnl">${L.map(e=>`<li style="grid-template-columns:1fr auto 24px"><span><b>${esc(e.n)}</b><small>${kcF(e.qt||1)} × ${esc(e.por)}</small></span><span class="fnv">${Math.round(e.k*(e.qt||1))}</span><button class="fnx" aria-label="Apagar" onclick="kcDel('${e.id}')">×</button></li>`).join('')}</ul>`}).join('');
+ const f=KC.sel&&kcAll().find(x=>x[0]===KC.sel);
+ const painel=f?`<section id="kcpanel" class="agcard" style="border-color:var(--pe2)"><b>${esc(f[1])}</b><p class="muted" style="font-size:12.5px;margin:2px 0 6px">${esc(f[2])} = ${Math.round(f[3])} kcal · P ${kcF(f[4])} g · C ${kcF(f[5])} g · G ${kcF(f[6])} g</p>
+  <p class="aglab">Quantas porções?</p><div class="agop">${[.5,1,1.5,2,3].map(v=>`<button class="${KC.qt===v?'on':''}" onclick="KC.qt=${v};render();kcRolar()">${kcF(v)}</button>`).join('')}</div>
+  <label class="relf">Ou digite<input inputmode="decimal" value="${kcF(KC.qt)}" onchange="const n=kcN(this.value);if(n>0){KC.qt=n;render();kcRolar()}"></label>
+  <p class="aglab">Refeição</p><div class="agop">${KC_REF.map(([r,n])=>`<button class="${KC.ref===r?'on':''}" onclick="KC.ref='${r}';render();kcRolar()">${n}</button>`).join('')}</div>
+  <div class="agbtns" style="margin-top:10px"><button class="go" onclick="kcAdd()">Adicionar · ${Math.round(f[3]*KC.qt)} kcal</button><button class="mini" onclick="KC.sel=null;render()">Cancelar</button></div></section>`:'';
+ const novo=KC.novo?`<form class="fnform" onsubmit="kcNovoAl(event)"><label class="w">Nome<input name="n" required maxlength="50"></label><label class="w">Porção (ex.: 1 prato)<input name="por" required maxlength="40"></label><label>Calorias<input name="k" inputmode="decimal" required></label><label>Proteína (g)<input name="p" inputmode="decimal"></label><label>Carboidrato (g)<input name="c" inputmode="decimal"></label><label>Gordura (g)<input name="g" inputmode="decimal"></label><button class="go w">Salvar alimento</button><button type="button" class="mini w" onclick="KC.novo=false;render()">Cancelar</button></form>`
+  :`<button class="mini" onclick="KC.novo=true;render()">+ Cadastrar um alimento</button>`;
+ const ult=[];{const d=new Date();for(let i=0;i<7;i++){const kk=dkey(d);if((D.dias[kk]||[]).length)ult.push(kcTot(kk).k);d.setDate(d.getDate()-1)}}
+ const media=ult.length>=3?Math.round(ult.reduce((a,b)=>a+b,0)/ult.length):null;
+ const OBJ={recomp:'Recomposição (−10%)',def:'Definição (−18%)',manut:'Manutenção'};
+ return `<header class="ph"><h1>Calorias</h1></header>
+ <div class="dnav"><button onclick="kcDia(-1)" aria-label="Dia anterior">‹</button><div><b style="text-transform:capitalize">${lab}</b><span>${E.length?E.length+' ite'+(E.length===1?'m':'ns'):'nada anotado'}</span></div><button onclick="kcDia(1)" aria-label="Próximo dia" ${k===hj?'disabled':''}>›</button></div>
+ <section class="agcard"><div class="ttop"><h3 style="margin:0">Sua meta</h3><button class="mini" onclick="KC.perf=true;render()">Editar dados</button></div>
+  <div class="kcm"><div><b>${M.meta}</b><small>kcal</small></div><div><b>${M.p} g</b><small>proteína</small></div><div><b>${M.c} g</b><small>carbo</small></div><div><b>${M.g} g</b><small>gordura</small></div></div>
+  <p class="muted" style="font-size:12px;margin:0">${OBJ[M.obj]} · gasto estimado ${M.tdee} kcal (basal ${M.bmr})${M.forcou?'<br>Seu IMC está abaixo de 18,5, então o app usa manutenção: déficit não é indicado.':''}</p>
+  ${bar('Calorias',T.k,M.meta,'kcal',over?'var(--li)':'var(--mi)')}${bar('Proteína',T.p,M.p,'g','var(--pe2)')}
+  <p class="muted" style="font-size:12px;margin:6px 0 0">Carbo ${kcF(T.c)} g · Gordura ${kcF(T.g)} g · ${over?'passou '+Math.round(T.k-M.meta)+' kcal da meta':'ainda cabem '+Math.max(0,Math.round(M.meta-T.k))+' kcal'}</p></section>
+ ${painel}
+ <section class="agcard"><h3>+ Adicionar</h3><input class="ftsel" style="font-size:16px;padding:10px" placeholder="Buscar alimento (ex.: ovo, arroz, banana)" value="${esc(KC.q)}" oninput="KC.q=this.value;kcLista()"><div id="kclist" class="kcl">${kcListaHTML()}</div>${novo}</section>
+ ${E.length?`<section class="agcard"><h3>O que você comeu</h3>${grp}</section>`:''}
+ ${over?kcTreino(T.k-M.meta,w):''}
+ <section class="agcard"><h3>Semana</h3><p class="rtxt">${media!=null?`Média dos últimos 7 dias com registro (${ult.length}): <b>${media} kcal</b> · meta ${M.meta}.`:'Anote por 3 dias ou mais para ver a média da semana.'}</p>
+  <p class="muted" style="font-size:12px;margin:0">Os valores dos alimentos são aproximados e variam com o preparo e a marca. Serve para ter noção, não para contar cada caloria.</p></section>
+ ${D.meus.length?`<details class="pall agcard"><summary>Meus alimentos (${D.meus.length})</summary><ul class="fnl">${D.meus.map(x=>`<li style="grid-template-columns:1fr auto 24px"><span><b>${esc(x.n)}</b><small>${esc(x.por)}</small></span><span class="fnv">${Math.round(x.k)}</span><button class="fnx" aria-label="Apagar" onclick="kcDelAl('${x.id}')">×</button></li>`).join('')}</ul></details>`:''}
+ <p class="muted" style="font-size:12px">Informativo, não substitui nutricionista. Se você tem histórico de transtorno alimentar, ou o contador começar a gerar ansiedade, pare de usar e converse com um profissional.</p>`}
+casaSw=function(){return `<div class="subsw">${[['agachar','🏋️ 60'],['pompo','🌸 Pompo'],['comida','🍳 Comida'],['feira','🛒 Feira'],['kcal','🔥 Kcal']].map(([k,n])=>`<button class="${CASA_SUB===k?'on':''}" onclick="CASA_SUB='${k}';render()">${n}</button>`).join('')}</div>`};
+const _vAgacharK=vAgachar;vAgachar=function(){return CASA_SUB==='kcal'?casaSw()+vKcal():_vAgacharK()};
 
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
