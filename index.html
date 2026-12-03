@@ -3861,6 +3861,51 @@ const _vCasa27Kit=vCasa27;vCasa27=function(){const h=_vCasa27Kit();if(!h27().on)
    <li><b>Segurança:</b> use as travas das anilhas, aperte bem o conector da barra e não use a barra de apoio instável. Se não tiver rack, tire a barra do chão só para o stiff e a elevação pélvica, e agache sem exagerar na carga.</li></ol>
    <p class="rtxt">Sobre o culote: nenhum exercício derrete gordura de um ponto só. O que o treino faz é aumentar glúteo médio e coxa, que muda o desenho do quadril. A gordura da lateral sai com o conjunto: proteína, passos e sono.</p></details>`;
   return j<0?h:h.slice(0,j)+kit+h.slice(j)};
+  # -*- coding: utf-8 -*-
+# adicionar_calorias.py - coloca a calculadora de calorias dentro do index.html
+import os, sys, shutil
+
+PASTA = os.path.dirname(os.path.abspath(__file__))
+HTML = os.path.join(PASTA, "index.html")
+JS = os.path.join(PASTA, "kcal_bloco.js")
+BACKUP = os.path.join(PASTA, "index_backup_antes_calorias.html")
+MARCA = "/* ===== CALORIAS ===== */"
+ANCORA = "boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);"
+
+
+def main():
+    for arq in (HTML, JS):
+        if not os.path.exists(arq):
+            print("Não achei o arquivo:", arq)
+            return 2
+    with open(HTML, encoding="utf-8", newline="") as f:
+        original = f.read()
+    with open(JS, encoding="utf-8", newline="") as f:
+        bloco = f.read().replace("\r\n", "\n").strip("\n")
+    crlf = "\r\n" in original
+    texto = original.replace("\r\n", "\n")
+    if MARCA in texto:
+        print("A calculadora já está no index.html. Nada a fazer.")
+        return 0
+    if MARCA not in bloco:
+        print("O kcal_bloco.js não parece ser o certo (falta a primeira linha de comentário).")
+        return 2
+    if texto.count(ANCORA) != 1:
+        print("Não mexi em nada: não achei o ponto de encaixe no index.html (a linha do boot).")
+        print("Me mande o index.html atual para eu ajustar.")
+        return 2
+    novo = texto.replace(ANCORA, bloco + "\n\n" + ANCORA, 1)
+    shutil.copy2(HTML, BACKUP)
+    if crlf:
+        novo = novo.replace("\n", "\r\n")
+    with open(HTML, "w", encoding="utf-8", newline="") as f:
+        f.write(novo)
+    print("Pronto. Cópia do arquivo antigo: index_backup_antes_calorias.html")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
 
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
