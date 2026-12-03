@@ -3986,6 +3986,99 @@ function vKcal(){const D=kcD(),M=kcMeta();if(!M||KC.perf)return kcPerfilForm();
  <p class="muted" style="font-size:12px">Informativo, não substitui nutricionista. Se você tem histórico de transtorno alimentar, ou o contador começar a gerar ansiedade, pare de usar e converse com um profissional.</p>`}
 casaSw=function(){return `<div class="subsw">${[['agachar','🏋️ 60'],['pompo','🌸 Pompo'],['comida','🍳 Comida'],['feira','🛒 Feira'],['kcal','🔥 Kcal']].map(([k,n])=>`<button class="${CASA_SUB===k?'on':''}" onclick="CASA_SUB='${k}';render()">${n}</button>`).join('')}</div>`};
 const _vAgacharK=vAgachar;vAgachar=function(){return CASA_SUB==='kcal'?casaSw()+vKcal():_vAgacharK()};
+  /* ===== SEM NICOTINA ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.subsw button{font-size:11px;padding:10px 1px}
+.ncm{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.ncm div{background:var(--sf2);border-radius:12px;padding:8px 2px;text-align:center}.ncm b{display:block;font-size:15px}.ncm small{font-size:11px;color:var(--mu)}
+.ncbig{font-size:46px;font-weight:900;text-align:center;margin:4px 0;font-variant-numeric:tabular-nums}
+.ncmk{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--ln);font-size:13px}.ncmk.no{opacity:.5}.ncmk b{min-width:58px}
+</style>`);
+const NC={on:null,t0:0,gat:'',perf:false,iv:null,miss:0,desl:null};
+const NC_GAT=['Acabou o vape','Estresse','Café','Bebida','Tédio','Trabalho','Depois de comer','Outro'];
+const ncN=v=>{const n=parseFloat(String(v==null?'':v).trim().replace(',','.'));return isNaN(n)?NaN:n};
+const ncR=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function ncD(){const D=S.nic=S.nic||{};if(!D.vont)D.vont=[];if(!D.desl)D.desl=[];if(D.cfg===undefined)D.cfg=null;if(D.meta===undefined)D.meta=null;if(D.plano===undefined)D.plano='';return D}
+function ncDias(k){return Math.round((new Date(dkey(new Date())+'T12:00:00')-new Date(k+'T12:00:00'))/864e5)}
+function ncGasto(){const C=ncD().cfg;if(!C)return 0;const v=C.vDias>0?C.vPreco/C.vDias:0,c=C.cSem>0?C.cPreco/20*C.cDia*C.cSem/7:0;return v+c}
+function ncForm(){const D=ncD(),C=D.cfg||{vPreco:'',vDias:'',cPreco:'',cDia:'',cSem:''};
+ return `<header class="ph"><h1>Sem nicotina</h1><p class="muted">Vape e cigarro contam juntos. Preencha 0 no que você não usa. Os valores servem para calcular quanto você deixa de gastar.</p></header>
+ <form class="agcard fnform" onsubmit="ncSalvarCfg(event)">
+  <label>Preço do vape ou pod (R$)<input name="vp" inputmode="decimal" value="${C.vPreco}" required></label>
+  <label>Dura quantos dias?<input name="vd" inputmode="decimal" value="${C.vDias}" required></label>
+  <label>Preço do maço (R$)<input name="cp" inputmode="decimal" value="${C.cPreco}" required></label>
+  <label>Cigarros por dia (quando fuma)<input name="cd" inputmode="decimal" value="${C.cDia}" required></label>
+  <label class="w">Em quantos dias da semana você fuma cigarro?<input name="cs" inputmode="decimal" value="${C.cSem}" required></label>
+  <label class="w">Dia em que você parou (ou vai parar)<input name="ini" type="date" value="${D.inicio||dkey(new Date())}" required></label>
+  <button class="go w">Salvar</button>${D.cfg?'<button type="button" class="mini w" onclick="NC.perf=false;render()">Cancelar</button>':''}</form>
+ <p class="muted" style="font-size:12px">Cálculo: preço do vape ÷ dias que ele dura, mais preço do maço ÷ 20 × cigarros por dia × dias por semana ÷ 7.</p>`}
+function ncSalvarCfg(ev){ev.preventDefault();const f=new FormData(ev.target),vp=ncN(f.get('vp')),vd=ncN(f.get('vd')),cp=ncN(f.get('cp')),cd=ncN(f.get('cd')),cs=ncN(f.get('cs')),ini=(f.get('ini')||'').toString();
+ if([vp,vd,cp,cd,cs].some(x=>!(x>=0))||!ini){toast('Confira os números (use 0 se não se aplica)');return}
+ if(vp>0&&!(vd>0)){toast('Diga quantos dias o vape dura');return}
+ if(cs>7){toast('Os dias da semana vão de 0 a 7');return}
+ const D=ncD();D.cfg={vPreco:vp,vDias:vd,cPreco:cp,cDia:cd,cSem:cs};D.inicio=ini;
+ if(!(ncGasto()>0)){D.cfg=null;toast('Informe pelo menos um gasto maior que zero');return}
+ NC.perf=false;save();render();toast('Salvo')}
+function ncSalvarMeta(ev){ev.preventDefault();const f=new FormData(ev.target),n=(f.get('n')||'').toString().trim(),v=ncN(f.get('v'));
+ if(!n||!(v>0)){toast('Preencha o nome e o valor');return}
+ ncD().meta={n:n.slice(0,40),v};save();render()}
+function ncLimparMeta(){ncD().meta=null;save();render()}
+function ncTick(){const el=document.getElementById('nctm');
+ if(!NC.on){clearInterval(NC.iv);NC.iv=null;return}
+ if(!el){NC.miss++;if(NC.miss>3){clearInterval(NC.iv);NC.iv=null;NC.miss=0}return}
+ NC.miss=0;const s=Math.floor((Date.now()-NC.t0)/1000),r=Math.max(0,600-s);
+ el.textContent=String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');
+ const p=s%12,b=document.getElementById('ncbr');if(b)b.textContent=p<4?'Inspire pelo nariz…':p<6?'Segure…':'Solte devagar pela boca…';
+ const m=document.getElementById('ncmsg');if(m&&r===0)m.textContent='Os 10 minutos acabaram. Normalmente a vontade já passou. Como foi?'}
+function ncVenci(){const D=ncD();D.vont.push({d:dkey(new Date()),g:NC.gat||'',v:true});NC.on=null;NC.gat='';save();render();toast('Você venceu esta vontade. Isso treina o cérebro.')}
+function ncAbrirDesl(){NC.desl={p:'vape',g:NC.gat||''};NC.on=null;render()}
+function ncRegDesl(){const D=ncD();D.desl.push({d:dkey(new Date()),g:NC.desl.g||'',p:NC.desl.p});NC.desl=null;NC.gat='';save();render();toast('Registrado. Você recomeça daqui, sem punição.')}
+function ncFoto(){ncD().foto=dkey(new Date());save();render();toast('Foto marcada. Guarde junto das suas fotos de medidas.')}
+function ncPlano(v){ncD().plano=String(v).slice(0,200);save()}
+const NC_MK=[[1,'Monóxido de carbono do cigarro começa a cair'],[3,'Nicotina fora do corpo. A abstinência costuma ter o pico agora e depois alivia'],[7,'Hálito e paladar melhores, cabelo e roupa sem cheiro'],[14,'Circulação melhora e a pele começa a recuperar o viço'],[30,'Pele mais uniforme, boca menos ressecada, fôlego melhor'],[90,'Pulmão e circulação melhores. Dentes param de amarelar mais'],[365,'Risco de infarto cai bastante (dado do cigarro)']];
+function vNic(){const D=ncD();if(!D.cfg||NC.perf)return ncForm();
+ const hj=dkey(new Date()),ini=D.inicio||hj,d=ncDias(ini),G=ncGasto(),fut=d<0;
+ const sl=D.desl.filter(x=>x.d>=ini),ult=sl.length?sl.map(x=>x.d).sort().pop():null,ref=(ult&&ult>ini)?ult:ini;
+ const seq=fut?0:Math.max(0,ncDias(ref)),limpos=fut?0:Math.max(0,d-sl.length),eco=limpos*G;
+ const vv=D.vont.filter(x=>x.v).length;
+ if(NC.on&&!NC.iv)setTimeout(()=>{if(NC.on&&!NC.iv)NC.iv=setInterval(ncTick,1000);ncTick()},0);
+ const chipsG=(cur,fn)=>`<div class="chips">${NC_GAT.map(g=>`<button class="${cur===g?'on':''}" onclick="${fn}'${g}';render();ncTick()">${g}</button>`).join('')}</div>`;
+ const von=NC.on?`<section class="agcard" style="border-color:var(--pe2)"><h3>Respira. Vai passar.</h3><div class="ncbig" id="nctm">10:00</div><p class="rtxt" id="ncbr" style="text-align:center"></p>
+  <p class="muted" id="ncmsg" style="font-size:12.5px;text-align:center">Beba água gelada, mexa o corpo ou abra a tela de mãos ocupadas (Em casa). A vontade costuma durar uns 10 minutos.</p>
+  <p class="aglab">O que puxou a vontade?</p>${chipsG(NC.gat,"NC.gat=")}
+  <div class="agbtns" style="margin-top:10px"><button class="go" onclick="ncVenci()">Passou, venci</button><button class="mini" onclick="ncAbrirDesl()">Não resisti</button></div></section>`
+  :(NC.desl?'':`<button class="go" style="width:100%;font-size:16px;padding:14px" onclick="NC.on=true;NC.t0=Date.now();NC.gat='';render()">🚭 Estou com vontade</button>`);
+ const dsl=NC.desl?`<section class="agcard" style="border-color:var(--li)"><h3>Tudo bem. Vamos registrar.</h3>
+  <p class="aglab">O que você usou?</p><div class="agop">${[['vape','Vape'],['cig','Cigarro']].map(([k,n])=>`<button class="${NC.desl.p===k?'on':''}" onclick="NC.desl.p='${k}';render()">${n}</button>`).join('')}</div>
+  <p class="aglab">O que puxou?</p>${chipsG(NC.desl.g,"NC.desl.g=")}
+  <div class="agbtns" style="margin-top:10px"><button class="go" onclick="ncRegDesl()">Registrar</button><button class="mini" onclick="NC.desl=null;render()">Cancelar</button></div>
+  <p class="muted" style="font-size:12px;margin:8px 0 0">Um deslize não apaga os dias que você já ficou sem nicotina. Aqui ele não tira XP: só conta o dia a menos no cofre e zera a sequência.</p></section>`:'';
+ const meta=D.meta?(()=>{const pct=Math.min(100,Math.round(eco/D.meta.v*100)),falta=Math.max(0,D.meta.v-eco),dd=G>0?Math.ceil(falta/G):0;
+  return `<p class="muted" style="margin:8px 0 2px;font-size:12.5px">Meta: <b>${esc(D.meta.n)}</b> · ${ncR(eco)} de ${ncR(D.meta.v)}</p><div class="agbar"><i style="width:${pct}%;background:var(--mi)"></i></div>
+  <p class="muted" style="font-size:12px;margin:4px 0 0">${falta>0?'Faltam '+ncR(falta)+', cerca de '+dd+' dia'+(dd===1?'':'s')+' sem nicotina.':'Meta batida. Você pode comprar sem culpa.'} <button class="mini" onclick="ncLimparMeta()">Trocar meta</button></p>`})()
+  :`<form class="fnform" onsubmit="ncSalvarMeta(event)"><label class="w">O que você quer comprar? (ex.: limpeza de pele)<input name="n" required maxlength="40"></label><label class="w">Quanto custa (R$)<input name="v" inputmode="decimal" required></label><button class="go w">Definir meta</button></form>`;
+ const mk=NC_MK.map(([n,t])=>`<div class="ncmk ${seq>=n?'':'no'}"><b>${seq>=n?'✓ ':''}${n===365?'1 ano':n+' dia'+(n===1?'':'s')}</b><span>${t}</span></div>`).join('');
+ const cnt={};D.vont.concat(D.desl).forEach(x=>{if(x.g)cnt[x.g]=(cnt[x.g]||0)+1});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ const fd=ncDias(D.foto||ini);
+ const foto=fut?'':(fd>=30?`<section class="agcard"><h3>📸 Hora da foto de acompanhamento</h3><p class="rtxt">Já faz ${fd} dias. Tire uma foto do rosto com a mesma luz de sempre e guarde junto das suas fotos de medidas. Comparar lado a lado é a prova mais forte.</p><button class="go" onclick="ncFoto()">Já tirei</button></section>`:`<p class="muted" style="font-size:12px">Próxima foto do rosto em ${30-fd} dia${30-fd===1?'':'s'}.</p>`);
+ return `<header class="ph"><h1>Sem nicotina</h1></header>
+ ${von}${dsl}
+ <section class="agcard"><div class="ttop"><h3 style="margin:0">${fut?'Começa em '+(-d)+' dia'+(-d===1?'':'s'):'Dias sem nicotina'}</h3><button class="mini" onclick="NC.perf=true;render()">Editar dados</button></div>
+  <div class="ncbig">${seq}</div>
+  <div class="ncm"><div><b>${ncR(eco)}</b><small>economizado</small></div><div><b>${vv}</b><small>vontades vencidas</small></div><div><b>${sl.length}</b><small>deslizes</small></div></div>
+  ${meta}
+  <p class="muted" style="font-size:12px;margin:8px 0 0">Você gastava cerca de ${ncR(G)} por dia: ${ncR(G*30)} em 1 mês, ${ncR(G*180)} em 6 meses e ${ncR(G*365)} em 1 ano.</p>
+  ${fut?'':'<button class="mini" style="margin-top:8px" onclick="NC.desl={p:\'vape\',g:\'\'};NC.on=null;render()">Registrar um deslize</button>'}</section>
+ <section class="agcard"><h3>Se acabar o vape</h3><p class="rtxt">É o momento em que o cigarro vira plano B. Escreva agora o que você faz nesse caso e não compre novo estoque.</p>
+  <input class="ftsel" style="font-size:16px;padding:10px" placeholder="Se acabar o vape, eu vou…" value="${esc(D.plano)}" onchange="ncPlano(this.value)">
+  <p class="muted" style="font-size:12px;margin:6px 0 0">Ideias: água gelada, escovar os dentes, caminhar 5 min, tela de mãos ocupadas, chiclete ou goma de nicotina (só se o médico indicar).</p></section>
+ ${top.length?`<section class="agcard"><h3>Seus gatilhos</h3><p class="rtxt">${top.map(([g,n])=>esc(g)+' ('+n+')').join(' · ')}</p></section>`:''}
+ ${foto}
+ <details class="pall agcard"><summary>O que melhora com o tempo</summary><p class="muted" style="font-size:12px">Marcos aproximados, que variam de pessoa para pessoa. Os de pulmão e coração valem mais para cigarro.</p>${mk}</details>
+ <details class="pall agcard"><summary>O que a nicotina faz com a aparência</summary><p class="rtxt">A nicotina estreita os vasos da pele, deixando-a opaca e com cicatrização pior. O cigarro soma rugas finas ao redor da boca e dos olhos, dentes e unhas amarelados e cheiro no cabelo. O vape resseca a boca e agride a gengiva.</p></details>
+ <details class="pall agcard"><summary>Ajuda gratuita para parar</summary><p class="rtxt">O SUS oferece tratamento para parar de fumar, com apoio em grupo e medicação (adesivo, goma, remédio), na unidade de saúde do seu bairro. Vale também para quem usa vape. Apoio mais medicação aumenta bastante a chance de sucesso. A dose e a escolha do remédio são definidas pelo médico. Informações: Disque Saúde 136.</p></details>
+ <p class="muted" style="font-size:12px">Informativo, não substitui acompanhamento médico. Se a abstinência causar muita ansiedade, insônia forte ou tristeza, procure ajuda profissional.</p>`}
+casaSw=function(){return `<div class="subsw">${[['agachar','🏋️ 60'],['pompo','🌸 Pompo'],['comida','🍳 Comida'],['feira','🛒 Feira'],['kcal','🔥 Kcal'],['nic','🚭 Nic']].map(([k,n])=>`<button class="${CASA_SUB===k?'on':''}" onclick="CASA_SUB='${k}';render()">${n}</button>`).join('')}</div>`};
+const _vAgacharN=vAgachar;vAgachar=function(){return CASA_SUB==='nic'?casaSw()+vNic():_vAgacharN()};
 
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
