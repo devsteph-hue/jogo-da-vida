@@ -4079,7 +4079,161 @@ function vNic(){const D=ncD();if(!D.cfg||NC.perf)return ncForm();
  <p class="muted" style="font-size:12px">Informativo, não substitui acompanhamento médico. Se a abstinência causar muita ansiedade, insônia forte ou tristeza, procure ajuda profissional.</p>`}
 casaSw=function(){return `<div class="subsw">${[['agachar','🏋️ 60'],['pompo','🌸 Pompo'],['comida','🍳 Comida'],['feira','🛒 Feira'],['kcal','🔥 Kcal'],['nic','🚭 Nic']].map(([k,n])=>`<button class="${CASA_SUB===k?'on':''}" onclick="CASA_SUB='${k}';render()">${n}</button>`).join('')}</div>`};
 const _vAgacharN=vAgachar;vAgachar=function(){return CASA_SUB==='nic'?casaSw()+vNic():_vAgacharN()};
+/* ================= PROJETO 365 DIAS · revisão do plano em casa ================= */
+(function(){
+/* --- exercícios novos (reaproveitam foto e vídeo de um movimento parecido) --- */
+const NOVOS={
+ h_pelv_halt:['Elevação pélvica no sofá com halteres','elevacao','Costas no sofá na ponta das escápulas, pés firmes no chão. Halteres sobre o quadril, com uma toalha dobrada por baixo. Suba até o tronco ficar paralelo ao chão, aperte o glúteo 2 s e desça devagar.','elevacao pelvica no sofa com halteres'],
+ h_cadeira_rasa:['Isometria na parede (ângulo raso)','agachamento','Costas na parede, joelhos pouco dobrados, quadril ACIMA da linha dos joelhos. Segure respirando normalmente. Aumente a flexão só se não doer.','isometria na parede quadriceps angulo raso'],
+ h_cam:['Caminhada','polichinelo','Ritmo em que ainda dá para conversar. Zero impacto: é a opção padrão nos dias de corda.','caminhada rapida ritmo moderado']};
+for(const id in NOVOS){const[n,b,tip,yt]=NOVOS[id];EX[id]={...EX[b],n,tip};if(typeof EXI!=='undefined'&&EXI[b])EXI[id]=EXI[b];EXYT[id]=yt}
+SEC.push('h_cadeira_rasa');
 
+/* --- dias da semana: Seg A, Ter B, Qua recuperação, Qui C, Sex E, Sáb D, Dom descanso --- */
+for(const k in H27DIA)delete H27DIA[k];
+Object.assign(H27DIA,{1:'A',2:'B',4:'C',5:'E',6:'D'});
+
+/* --- cargas reais: 15 kg de anilhas no total, 2 halteres fixos de 5 kg, 2 caneleiras de 2 kg --- */
+const KIT='kit montado (até 15 kg no total)',HAL='2×5 kg',H1='1 halter de 5 kg',CAN='caneleira de 2 kg',
+ BAND='mini band',CORPO='peso do corpo',ANI='anilhas leves do kit (2 a 3 kg em cada mão)';
+
+Object.assign(H27,{
+ A:['A · Quadríceps e adutores',[
+  ['h_ext_canel',3,15,20,45,'repetições / perna','Amplitude de 90° até quase estender: pare uns 10° antes do fim. Segure 2 s em cima.',CAN],
+  ['h_goblet',4,10,12,75,null,'Descida em 3 s. Desça só até onde não dói, em geral com a coxa paralela ao chão.',KIT],
+  ['h_stepup',3,10,12,60,'repetições / perna','Degrau BAIXO, na altura do meio da canela. Suba sem impulso e desça em 3 s.',HAL],
+  ['h_cadeira_rasa',3,30,45,45,'segundos','Comece bem raso. Se arder na frente do joelho, diminua a flexão.',CORPO],
+  ['h_aducao',3,15,20,45,'repetições / lado','Segure 2 s em cima.',CAN],
+  ['h_pant_unil',3,15,20,30,'repetições / perna','Segure 2 s no topo e desça alongando.',H1]]],
+ B:['B · Superiores 1 (costas, ombro, bíceps) + abdômen',[
+  ['h_remada',4,12,15,60,null,'Descida em 3 s, aperte as escápulas 1 s em cima.',HAL],
+  ['r_remada_unil',3,12,15,45,'repetições / lado','Mão e joelho no banco, sem girar o tronco.',H1],
+  ['h_pullapart',3,20,20,30,null,'Braços quase retos, abra até a linha do peito.',BAND],
+  ['r_desenv_halt',3,10,12,60,null,'Sentada no banco, costas apoiadas, sem arquear a lombar.',HAL],
+  ['r_elev_lateral',3,12,15,45,null,'Suba só até a linha do ombro. Descida em 2 s.',ANI],
+  ['rosca',3,10,12,45,'repetições / braço','Alternada, cotovelo parado ao lado do corpo.',HAL],
+  ['h_rodinha',3,6,10,60,null,'Bumbum contraído. Role só até onde a lombar não afunda.','rodinha'],
+  ['r_deadbug',3,10,10,45,'repetições / lado','Lombar colada no chão o tempo todo.',CAN]]],
+ C:['C · Glúteos, glúteo médio e posteriores',[
+  ['h_abd_lat',3,15,15,30,'repetições / lado','Pré-exaustão: termine com 10 pulsos curtos.',CAN+' + mini band'],
+  ['h_pelv_halt',4,10,15,75,null,'Suba até o tronco ficar paralelo ao chão e segure 2 s.','2×5 kg sobre o quadril'],
+  ['h_stiff_unil',4,8,12,75,'repetições / perna','Descida em 3 s, costas retas, quadril para trás.',HAL],
+  ['h_agach_lat',3,10,12,60,'repetições / lado','Quadril para trás. Desça só até onde não dói.',H1],
+  ['h_coice4',3,15,20,45,'repetições / perna','Segure 2 s em cima, sem arquear a lombar.',CAN],
+  ['h_flexora',3,12,15,45,null,'Quadril colado no chão, descida em 3 s.',CAN],
+  ['r_miniband',3,15,15,30,'passos / lado','Bi-set com o fire hydrant (próximo).',BAND],
+  ['h_fire',3,15,15,60,'repetições / perna','Sem girar o tronco.',BAND],
+  ['h_cam',1,20,30,0,'min','Opcional. Se o joelho estiver 100%, pode trocar por corda: saltos baixos, 40 s pulando e 20 s parada, no máximo 8 min.','']]],
+ D:['D · Glúteos e pernas',[
+  ['h_pelv_band',2,20,20,45,null,'Pré-exaustão: termine com 15 parciais no topo.',BAND],
+  ['h_terra',4,10,12,75,null,'Descida em 4 s. Joelhos destravados e FIXOS, barra raspando a coxa.','2×5 kg ou '+KIT],
+  ['h_sumo',4,12,15,60,null,'Descida em 3 s, pausa de 1 s embaixo.',KIT],
+  ['h_afundo_rev',3,8,10,75,'repetições / perna','Passo para TRÁS (poupa o joelho da frente). Desça só até onde não dói.',HAL],
+  ['h_ponte_chute',3,15,15,45,'repetições / perna','Quadril alto e nivelado, sem deixar cair para o lado.',CAN],
+  ['h_frog',3,15,20,45,null,'Solas dos pés juntas, joelhos abertos. Segure 1 s em cima.',CAN],
+  ['h_pant_unil',3,15,20,30,'repetições / perna','Segure 2 s no topo.',H1]]],
+ E:['E · Superiores 2 (peito, ombro, tríceps) + abdômen',[
+  ['flexao',3,6,15,60,null,'Joelhos, inclinada no banco ou completa: escolha onde a técnica se mantém.',CORPO],
+  ['h_supino_chao',3,12,15,60,null,'Cotovelos a 45°, pausa de 1 s com o braço no chão.',HAL],
+  ['h_arnold',3,10,12,60,null,'Gire as palmas enquanto empurra. Descida em 3 s.',HAL],
+  ['r_triceps_overhead',3,12,12,60,null,'Um halter com as duas mãos, cotovelos parados apontando para a frente.',H1],
+  ['mergulho',3,8,15,60,null,'No sofá ou no banco. Desça até 90° no cotovelo, não mais.',CORPO],
+  ['h_front',2,12,12,45,'repetições / braço','Suba até a linha do ombro, descida em 2 s.',ANI],
+  ['h_rodinha',3,6,10,60,null,'Só até onde a lombar não afunda.','rodinha'],
+  ['h_hollow',3,20,40,45,'segundos','Lombar colada no chão.',CORPO],
+  ['h_cam',1,15,20,0,'min','Opcional. Com o joelho bem, pode virar HIIT na corda: 6 a 8 rounds de 20 s forte com 60 s leve.','']]]});
+
+/* --- grupo muscular e alternativa para desconforto articular --- */
+const ALT={
+ h_ext_canel:['Quadríceps','Só a isometria: perna estendida, segure 5 s, sem caneleira.'],
+ h_goblet:['Quadríceps e glúteo','Agachamento no banco: sente e levante, sem carga.'],
+ h_stepup:['Quadríceps e glúteo','Troque por elevação pélvica no sofá.'],
+ h_cadeira_rasa:['Quadríceps','Diminua a flexão até não doer; 20 s já contam.'],
+ h_aducao:['Adutores','Bola ou almofada entre os joelhos: aperte 5 s e solte.'],
+ h_pant_unil:['Panturrilha','Com os dois pés ao mesmo tempo, no chão plano.'],
+ h_remada:['Costas','Remada sentada no chão com a mini band.'],
+ r_remada_unil:['Costas','Remada com os dois braços, tronco mais ereto.'],
+ h_pullapart:['Ombro posterior e postura','Elástico mais frouxo ou mãos mais afastadas.'],
+ r_desenv_halt:['Ombro','Desenvolvimento com um braço de cada vez, carga menor.'],
+ r_elev_lateral:['Ombro médio','Só até a metade da amplitude, sem carga.'],
+ rosca:['Bíceps','Rosca martelo (palmas viradas uma para a outra).'],
+ h_rodinha:['Abdômen','Prancha de 20 a 40 s.'],
+ r_deadbug:['Abdômen profundo','Sem caneleira, só braço e perna.'],
+ h_abd_lat:['Glúteo médio','Sem caneleira, só a mini band.'],
+ h_pelv_halt:['Glúteo máximo','Ponte no chão, sem carga, com a mini band nos joelhos.'],
+ h_stiff_unil:['Posterior e glúteo','Stiff com as duas pernas, amplitude menor.'],
+ h_agach_lat:['Glúteo médio e adutores','Caminhada lateral com mini band.'],
+ h_coice4:['Glúteo máximo','Sem caneleira, segurando 3 s em cima.'],
+ h_flexora:['Posterior de coxa','Ponte com os calcanhares no sofá.'],
+ r_miniband:['Glúteo médio','Semiagachada mais alta, passos menores.'],
+ h_fire:['Glúteo médio','Deitada de lado, abdução sem band.'],
+ h_cam:['Cardio','Bicicleta sem carga ou caminhada mais curta.'],
+ h_pelv_band:['Glúteo máximo','Ponte simples, sem band.'],
+ h_terra:['Posterior e glúteo','Amplitude até a metade da canela, com 2×5 kg.'],
+ h_sumo:['Glúteo e adutores','Mais raso, só com os halteres de 5 kg.'],
+ h_afundo_rev:['Glúteo e quadríceps','Elevação pélvica unilateral no sofá.'],
+ h_ponte_chute:['Glúteo máximo','Ponte com as duas pernas.'],
+ h_frog:['Glúteo máximo','Sem caneleira.'],
+ flexao:['Peito e tríceps','Flexão na parede ou na bancada.'],
+ h_supino_chao:['Peito','Um braço de cada vez, carga menor.'],
+ h_arnold:['Ombro','Desenvolvimento normal, sem o giro.'],
+ r_triceps_overhead:['Tríceps','Tríceps deitada, cotovelos apontando para cima.'],
+ mergulho:['Tríceps','Amplitude menor ou tríceps com halter.'],
+ h_front:['Ombro anterior','Só até a altura do peito.'],
+ h_hollow:['Abdômen','Pernas dobradas a 90°.']};
+
+/* --- 12 meses, 4 fases de 3 meses --- */
+const F12=[
+ ['Adaptação','Aprender a técnica, condicionar as articulações e criar consistência. Termine cada série com 2 ou 3 repetições sobrando.','manutenção'],
+ ['Hipertrofia','Mais volume e carga. É a fase em que glúteo e coxa mais crescem.','um pouco acima da manutenção'],
+ ['Intensidade','Cargas no limite do kit e técnicas de intensidade. Aqui você descobre o que os 15 kg já não resolvem.','um pouco acima da manutenção'],
+ ['Consolidação','Manter o que conquistou, refinar a técnica e avaliar a composição corporal.','manutenção; ajuste leve só se quiser definir']];
+function mesDe(d,n){const x=new Date(d);x.setMonth(x.getMonth()+n);return x}
+function fases(){const s=new Date(h27().start+'T12:00:00');
+ const L=F12.map((f,i)=>{const a=mesDe(s,i*3),b=mesDe(s,(i+1)*3);b.setDate(b.getDate()-1);return [dkey(a),dkey(b),f[0],f[1],f[2]]});
+ H27F.splice(0,H27F.length,...L);return L}
+h27Fase=function(){const L=fases(),k=dkey(new Date());return L.find(f=>k>=f[0]&&k<=f[1])||(k<L[0][0]?L[0]:L[3])};
+
+/* séries, repetições e descanso mudam conforme a fase; semana 4 de cada bloco é leve */
+const FV=[{s:-1,r:3,d:-15},{s:0,r:0,d:0},{s:0,r:-2,d:15},{s:0,r:1,d:-5}];
+h27Treino=function(k){const w=h27Sem(),leve=w%4===0,F=h27Fase(),i=Math.max(0,H27F.indexOf(F)),V=FV[i]||FV[1];
+ const ex=H27[k][1].map(x=>{let[id,s,lo,hi,rest,un,nota,load]=x;
+  const tempo=un&&/seg|min|round/.test(un);
+  if(!tempo){s=Math.max(2,Math.min(5,s+V.s));lo=Math.max(5,lo+V.r);hi=Math.max(lo,hi+V.r);rest=Math.max(30,rest+V.d)}
+  if(leve&&!tempo)s=Math.max(1,Math.ceil(s*.6));
+  return [id,s,lo,hi,rest,un,nota,load]});
+ return {nome:H27[k][0],desc:leve,ex}};
+
+/* --- a tela do plano --- */
+const vAntes=vCasa27;
+function tiraDet(h,t){const i=h.indexOf(t);if(i<0)return h;const a=h.lastIndexOf('<details',i),b=h.indexOf('</details>',i);return(a<0||b<0)?h:h.slice(0,a)+h.slice(b+10)}
+vCasa27=function(){let h=vAntes();if(!h27().on)return h;
+ h=h.replace('<h2>Em casa · Viagem nov/2027</h2>','<h2>Projeto 365 dias · em casa</h2>');
+ h=tiraDet(h,'Meu equipamento e o kit de 14 kg');
+ const dw=new Date().getDay(),nd=['domingo','segunda','terça','quarta','quinta','sexta','sábado'][dw],X=H27DIA[dw];
+ h=h.replace(/<p class="rdia">[\s\S]*?<\/p>/,`<p class="rdia">${X?`Hoje (${nd}) é o <b>Treino ${X}</b>.`:dw===3?`Hoje (${nd}) é <b>recuperação</b>: caminhada leve e alongamento.`:`Hoje (${nd}) é <b>descanso</b>. Se quiser, escolha um treino abaixo.`}</p>`);
+ const kit=`<details class="pall"><summary>Meu equipamento (o que eu realmente tenho)</summary><ol class="rtxt">
+  <li><b>As anilhas são as mesmas para tudo.</b> Os 15 kg do kit viram a barra, o kettlebell OU um par de halteres, nunca ao mesmo tempo. Monte conforme o exercício do dia.</li>
+  <li><b>2 halteres fixos de 5 kg:</b> a dupla de trabalho dos superiores e dos unilaterais.</li>
+  <li><b>2 caneleiras de 2 kg:</b> finalizadores de glúteo, adução, flexora e dead bug.</li>
+  <li><b>Mini band, corda, rodinha, sofá e banco de canto.</b></li>
+  <li><b>Quando 15 kg não bastar:</b> isso aparece na fase 3, nos agachamentos e no stiff, quando você fizer o topo das repetições com folga mesmo com descida de 4 s e pausa. Aí a saída é comprar mais anilhas (um par de 5 kg resolve bastante) ou passar tudo para unilateral.</li></ol></details>`;
+ const alt=`<details class="pall"><summary>Grupo muscular e alternativa se doer</summary><ul class="rlist">${Object.keys(ALT).map(id=>EX[id]?`<li style="grid-template-columns:1fr auto"><span>${esc(EX[id].n)}<small>${esc(ALT[id][1])}</small></span><b>${esc(ALT[id][0])}</b></li>`:'').join('')}</ul>
+  <p class="rtxt">Regra que vale mais que qualquer tabela: <b>nada que doer continua</b>. Dor aguda na frente do joelho ou na virilha significa reduzir a amplitude ou trocar pelo exercício da coluna da direita, não insistir.</p></details>`;
+ const prog=`<details class="pall"><summary>As 4 fases e como avançar</summary><ol class="phases">${fases().map((f,i)=>{const F=h27Fase(),at=f===F,m=x=>new Date(x+'T12:00:00').toLocaleDateString('pt-BR',{month:'short',year:'2-digit'});
+  return `<li class="${at?'on':''}"><b>Meses ${i*3+1} a ${i*3+3} · ${f[2]} <small>(${m(f[0])} a ${m(f[1])})</small></b><span>${esc(f[3])} Comida: ${esc(f[4])}.</span></li>`}).join('')}</ol>
+  <p class="rtxt"><b>Volume por fase:</b> fase 1 tem uma série a menos e repetições mais altas; fase 2 é o volume cheio; fase 3 tira repetições e sobe carga e descanso; fase 4 volta ao volume médio.</p>
+  <p class="rtxt"><b>Critério para avançar:</b> só mude de fase depois de 4 semanas seguidas com os 5 treinos feitos, batendo o topo das repetições nos exercícios principais, sem dor no joelho ou no quadril nos 3 dias seguintes. Se faltou treino ou apareceu dor, repita o bloco: o calendário é sugestão, o corpo é que manda.</p>
+  <p class="rtxt"><b>Semana de recuperação:</b> a cada 4ª semana o app corta as séries em 40% sozinho. Use carga uns 20% menor também.</p>
+  <p class="rtxt"><b>Progressão sem mais peso:</b> quando o kit ficar leve, aumente UMA coisa por vez, nesta ordem: descida mais lenta (3 s → 5 s), pausa embaixo, repetições "1 e ½", mais uma série, versão unilateral. A carga não sobe todo mês por decreto: sobe quando você bate o topo com técnica limpa.</p></details>`;
+ const i=h.indexOf('<details class="pall">');
+ return i<0?h+kit+alt+prog:h.slice(0,i)+kit+alt+prog+h.slice(i)};
+
+/* --- durante o treino: grupo muscular e alternativa na tela --- */
+const sAntes=vSessao;
+vSessao=function(){let h=sAntes();const e=WS&&WS.ex[WS.i];if(!e||!ALT[e.id])return h;
+ return h.replace('<p class="tg">',`<p class="cgd"><b>${esc(ALT[e.id][0])}</b> · se incomodar: ${esc(ALT[e.id][1])}</p><p class="tg">`)};
+})();
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
