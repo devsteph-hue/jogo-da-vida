@@ -4582,7 +4582,48 @@ vLbPainel=function(){return lbAntesFim(_vLbPainelC(),`<div class="pfoot"><button
 const _vLabC=vLab;
 vLab=function(){LBC.n=0;LBC.m={};const h=_vLabC();if(!LBC.txt)return h;
  const box=`<section class="agcard"><h3>📋 Copie o texto abaixo</h3><p class="muted" style="font-size:12.5px">O navegador não deixou copiar sozinho. Toque no texto, selecione tudo, copie e cole no Claude.</p><textarea class="qta" readonly onfocus="this.select()">${esc(LBC.txt)}</textarea><button class="mini" onclick="LBC.txt='';render()">Fechar</button></section>`;
- return h.replace('</header>',()=>'</header>'+box)};  
+ return h.replace('</header>',()=>'</header>'+box)};
+/* ================= ABDOMINAL DIÁRIO (aba Treino) ================= */
+// índice = dia da semana (0 = domingo). [nome, [[exercício, séries, mín, máx, descanso s, unidade, observação]]]
+const ABS=[
+ ['Domingo · leve',[['r_deadbug',2,10,10,30,'repetições / lado','Lombar colada no chão.'],['prancha',2,30,40,30,'segundos','Abdômen firme, quadril alinhado.'],['superman',2,12,12,30,null,'Segure 2 s em cima.']]],
+ ['Segunda · reto abdominal',[['abdominal',3,15,20,30,null,'Tire só as escápulas do chão, sem puxar o pescoço.'],['r_elev_pernas',3,10,12,30,null,'Desça as pernas devagar, sem a lombar descolar.'],['prancha',3,30,45,30,'segundos','Respire normalmente.']]],
+ ['Terça · oblíquos',[['r_prancha_lateral',3,20,30,30,'segundos / lado','Quadril alto, corpo em linha reta.'],['escalador',3,20,30,30,null,'Ritmo constante, quadril baixo.'],['r_deadbug',3,10,10,30,'repetições / lado','Braço e perna opostos, devagar.']]],
+ ['Quarta · core profundo',[['r_deadbug',3,10,10,30,'repetições / lado','Lombar colada no chão.'],['h_hollow',3,20,30,30,'segundos','Se a lombar descolar, dobre os joelhos.'],['superman',3,12,12,30,null,'Segure 2 s em cima.'],['ponte',2,15,15,30,null,'Aperte o glúteo no topo.']]],
+ ['Quinta · rodinha',[['h_rodinha',3,6,10,45,null,'Só até onde a lombar não afunda.'],['r_elev_pernas',3,10,12,30,null,'Descida lenta.'],['prancha',3,30,45,30,'segundos','Abdômen firme.']]],
+ ['Sexta · oblíquos e força',[['r_prancha_lateral',3,20,30,30,'segundos / lado','Quadril alto.'],['abdominal',3,15,20,30,null,'Solte o ar ao subir.'],['h_hollow',3,20,30,30,'segundos','Lombar colada no chão.']]],
+ ['Sábado · circuito',[['escalador',3,20,30,20,null,'Ritmo forte.'],['abdominal',3,15,20,20,null,'Sem puxar o pescoço.'],['r_prancha_lateral',2,20,30,20,'segundos / lado','Quadril alto.'],['prancha',2,40,60,30,'segundos','Até onde a técnica se mantém.']]]];
+let ABK=null;
+function absD(){const A=S.abs=S.abs||{};if(!A.dias)A.dias={};return A}
+function absComecar(k){const R=ABS[k];if(!R)return;
+ WS={plan:'Abdominal · '+R[0],mode:'abs',phase:'Abdominal',ex:R[1].map(([id,sets,lo,hi,rest,un,nota])=>({id,sets,reps:hi,range:[lo,hi],rest,unit:(un&&/seg/.test(un))?'s':'rep',unitTxt:un||null,nota:nota||null,load:'',done:0})),i:0,reps:0,t0:Date.now(),rest:null,sets:0,repsT:0};
+ TAB='treino';window.scrollTo(0,0);render()}
+function vAbs(){const A=absD(),hoje=dkey(new Date()),hj=new Date().getDay(),k=ABK==null?hj:ABK,R=ABS[k],feito=!!A.dias[hoje];
+ const seg=new Date();seg.setDate(seg.getDate()-((seg.getDay()+6)%7));
+ const sem=['S','T','Q','Q','S','S','D'].map((l,i)=>{const d=new Date(seg);d.setDate(seg.getDate()+i);const kk=dkey(d);return `<div class="agd ${A.dias[kk]?'ok':''} ${kk===hoje?'meio':''}"><b>${A.dias[kk]?'✓':'·'}</b><small>${l}</small></div>`}).join('');
+ const dias=[1,2,3,4,5,6,0].map(d=>`<button class="${d===k?'on':''}" onclick="ABK=${d};render()">${d===hj?'★ ':''}${ABS[d][0].split(' · ')[0]}</button>`).join('');
+ const lista=R[1].map(([id,s,lo,hi,rest,un,nota])=>`<li>${demo(id,'sm')}<span>${esc(EX[id].n.replace(' ★',''))}<a class="rvid" href="${ytLink(id)}" target="_blank" rel="noopener">▶ como fazer</a>${nota?`<small>${esc(nota)}</small>`:''}</span><b>${s} × ${lo===hi?lo:lo+'–'+hi}${un?' '+esc(un.replace('repetições ','')):''}</b><em>${rest} s</em></li>`).join('');
+ let seq=0;for(let i=0;i<400;i++){const d=new Date();d.setDate(d.getDate()-i);if(A.dias[dkey(d)])seq++;else if(i>0)break}
+ return `<section class="rcp"><div class="ptop"><span class="pill">Todo dia · 8 a 10 min</span>${feito?'<span class="pill dl">Feito hoje ✓</span>':''}${seq>1?`<span class="pill" style="background:#FFE08A">🔥 ${seq} dias seguidos</span>`:''}</div>
+  <h2>Abdominal diário</h2><p class="muted" style="margin:2px 0 6px;font-size:13px">Uma rotina curta para cada dia da semana, sem equipamento (na quinta entra a rodinha).</p>
+  <div class="agdias" style="margin:6px 0 10px">${sem}</div><div class="chips">${dias}</div>
+  <article class="tlc sug" style="margin-top:10px"><div class="tlt"><b>${esc(R[0])}</b></div><ul class="rlist rimg">${lista}</ul>
+   <div class="pfoot"><button class="go" onclick="absComecar(${k})">${feito&&k===hj?'Fazer de novo':'Começar'}</button></div></article>
+  <details class="pall"><summary>Para fazer certo</summary><ol class="rtxt">
+   <li>Lombar colada no chão nos exercícios deitada. Se ela descolar, diminua a amplitude ou dobre os joelhos.</li>
+   <li>Solte o ar na hora do esforço e não prenda a respiração na prancha.</li>
+   <li>Pescoço relaxado: quem sobe é o abdômen, não a cabeça.</li>
+   <li>Se doer a lombar, pare e troque por dead bug ou prancha mais curta.</li>
+   <li>Abdominal fortalece e define o músculo, mas não tira gordura só da barriga: isso vem do conjunto de treino, comida e sono.</li></ol></details></section>`}
+// terminar o abdominal não marca o treino do dia nem entra na contagem de treinos
+const _endWSAbd=endWS;
+endWS=function(ok){const ab=!!(WS&&/^Abdominal · /.test(WS.plan));if(!ab)return _endWSAbd(ok);
+ const k=dkey(new Date()),antes=!!day(k).done.treino,n=S.history.length;_endWSAbd(ok);
+ if(S.history.length>n)S.history.length=n;day(k).done.treino=antes;
+ if(ok)absD().dias[k]=1;save();render();if(ok)toast('Abdominal do dia feito! +5 XP')};
+const _totalXPabd=totalXP;totalXP=function(){return _totalXPabd()+Object.keys((S.abs&&S.abs.dias)||{}).length*5};
+const _vTreinoAbd=vTreino;
+vTreino=function(){const h=_vTreinoAbd(),i=h.indexOf('</header>');return i<0?vAbs()+h:h.slice(0,i+9)+vAbs()+h.slice(i+9)};  
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
