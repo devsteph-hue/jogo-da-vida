@@ -4518,7 +4518,71 @@ function vLab(){lbD();const subs=[['painel','Painel'],['esp','Espelho'],['ideo',
  ${LB.err?`<p class="qexp no">${esc(LB.err)}</p>`:''}${LB.cfg?vLbCfg():''}${(V[LB.sub]||vLbPainel)()}
  <p class="muted foot">Os registros ficam neste aparelho e entram no backup. O Laboratório ajuda a pensar, mas não substitui psicóloga. Se estiver difícil, ligue 188 (CVV).</p>`}
 (function(){const nav=document.querySelector('.tabs div');if(nav&&!nav.querySelector('[data-t=lab]')){const b=document.createElement('button');b.dataset.t='lab';b.setAttribute('onclick',"go('lab')");b.innerHTML='<i aria-hidden="true">🔬</i>Lab';nav.insertBefore(b,nav.querySelector('[data-t=eu]'))}})();
-const _renderLab=render;render=function(){_renderLab();if(TAB==='lab'&&S.onboarded&&!EVF){$('#main').innerHTML=vLab();$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='lab'))}};  
+const _renderLab=render;render=function(){_renderLab();if(TAB==='lab'&&S.onboarded&&!EVF){$('#main').innerHTML=vLab();$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='lab'))}};
+/* ===== LABORATÓRIO · extra: copiar para colar no Claude + opção Google Gemini ===== */
+const LBC={n:0,m:{},txt:''};
+function lbAntesFim(h,x){const i=h.lastIndexOf('</section>');return i<0?h+x:h.slice(0,i)+x+h.slice(i)}
+function lbGem(){return lbD().prov==='gemini'}
+lbKey=function(){try{return localStorage.getItem(lbGem()?'jdv-lab-gkey':'jdv-lab-key')||''}catch(e){return ''}};
+/* ---------- Gemini ---------- */
+const _lbIAg=lbIA;
+lbIA=async function(msgs,sys,max){if(!lbGem())return _lbIAg(msgs,sys,max);
+ const key=lbKey();if(!key)throw new Error('Conecte a IA primeiro.');
+ const mod=lbD().gmodelo||'gemini-3.6-flash';
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mod)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
+  body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{maxOutputTokens:4096}})});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('Erro '+r.status));
+ const ps=(((j.candidates||[])[0]||{}).content||{}).parts||[];
+ const t=ps.filter(p=>p&&p.text&&!p.thought).map(p=>p.text).join('\n').trim();if(!t)throw new Error('A IA respondeu vazio.');return t};
+const _lbErroG=lbErro;
+lbErro=function(e){const m=String((e&&e.message)||e);
+ if(/quota|rate limit|resource_exhausted|429/i.test(m))return 'Limite gratuito atingido por agora. Espere um pouco ou use o botão de copiar.';
+ return _lbErroG(e)};
+vLbCfg=function(){const D=lbD(),g=lbGem(),k=lbKey();
+ return `<section class="agcard" style="border-color:var(--li)"><h3>🔌 Conectar a IA</h3>
+ <p class="rtxt">A IA dentro do app é opcional. Sem ela, use o botão "Copiar para colar no Claude" em qualquer registro: funciona sem chave e sem custo.</p>
+ <div class="agop">${[['gemini','Google Gemini (tem nível gratuito)'],['anthropic','Anthropic (paga)']].map(([p,n])=>`<button class="${(D.prov||'anthropic')===p?'on':''}" onclick="lbD().prov='${p}';save();render()">${n}</button>`).join('')}</div>
+ ${g?'<p class="cgd">⚠️ No nível gratuito do Google, o que você envia pode ser usado para melhorar os produtos deles e lido por revisores humanos. O Lab envia registros pessoais (ciúme, crenças, decisões). Use só se isso for aceitável para você. A chave é criada no Google AI Studio, na página de chaves de API.</p>':'<p class="cgd">A chave da Anthropic é criada no Console da Anthropic e o uso é cobrado na sua conta. Defina um limite de gastos por lá.</p>'}
+ <label class="relf">Chave da API<input id="lbkey" type="password" autocomplete="off" placeholder="${k?'chave salva (final '+esc(k.slice(-4))+')':(g?'cole a chave do Google AI Studio':'sk-ant-...')}"></label>
+ <label class="relf">Modelo<input id="lbmod" value="${esc(g?(D.gmodelo||'gemini-3.6-flash'):D.modelo)}"></label>
+ <div class="pfoot"><button class="go" ${LB.busy?'disabled':''} onclick="lbSalvarCfg()">${LB.busy==='cfg'?'Testando…':'Salvar e testar'}</button>${k?'<button class="mini warn" onclick="lbTirarKey()">Remover chave</button>':''}<button class="mini" onclick="LB.cfg=false;render()">Fechar</button></div>
+ <p class="muted" style="font-size:12px;margin:8px 0 0">A chave fica só neste aparelho e não entra no backup. Em cada pedido, o app envia a sua mensagem e um resumo dos registros do Laboratório para a empresa escolhida.</p></section>`};
+lbSalvarCfg=async function(){const D=lbD(),g=lbGem(),k=(($('#lbkey')||{}).value||'').trim(),m=(($('#lbmod')||{}).value||'').trim();
+ if(g&&k&&!confirm('No nível gratuito do Google, seus registros podem ser usados para melhorar os produtos deles e lidos por revisores humanos. Continuar?'))return;
+ if(k){try{localStorage.setItem(g?'jdv-lab-gkey':'jdv-lab-key',k)}catch(e){}}
+ if(m){if(g)D.gmodelo=m;else D.modelo=m;save()}
+ if(!lbKey()){toast('Cole a chave primeiro');return}
+ LB.busy='cfg';LB.err='';render();
+ try{await lbIA([{role:'user',content:'Responda apenas: ok'}],'Teste de conexão.',20);LB.cfg=false;toast('IA conectada')}catch(e){LB.err=lbErro(e)}
+ LB.busy=false;render()};
+lbTirarKey=function(){if(!confirm('Remover a chave deste aparelho?'))return;try{localStorage.removeItem(lbGem()?'jdv-lab-gkey':'jdv-lab-key')}catch(e){}render()};
+/* ---------- copiar para colar no Claude ---------- */
+async function lbClip(t){try{await navigator.clipboard.writeText(t);return true}catch(e){}
+ try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.focus();a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
+function lbPedidoDe(tok){
+ if(tok==='chat')return (LB.txt||'').trim()||'Com base no contexto, diga o que você nota e me faça uma pergunta para eu investigar.';
+ if(tok==='rev')return 'Faça a minha revisão periódica com base no contexto, em tópicos curtos: padrões identificados; crenças em revisão; decisões pendentes; compromissos em andamento; a maior distância entre objetivo e ação; e uma única prioridade para os próximos 7 dias. Se faltar registro em algum item, diga que falta.';
+ const call=LBC.m[tok]||'';let m=/^lbPedir\('(\w+)','([^']+)'\)$/.exec(call);
+ if(m){const x=lbGet(m[1],m[2]);if(!x)return '';const d=Object.assign({},x);delete d.ia;delete d.iaT;delete d.id;
+  return LB_PED[m[1]]+'\n\nRegistro: '+JSON.stringify(d)+(m[1]==='obj'?'\nNúmeros: '+lbObjNum(x):'')}
+ m=/^lbIdeoIA\((\d+)\)$/.exec(call);
+ if(m){const I=LB_IDEO[+m[1]];if(!I)return '';const u=lbD().ideo[I[1]]||{};
+  return 'Sobre a corrente "'+I[1]+'", em até 250 palavras: 1) o argumento mais forte dos defensores; 2) a objeção mais forte dos críticos; 3) um ponto em que os estudiosos discordam entre si; 4) duas leituras de autores reais, uma favorável e uma crítica. Não diga qual lado está certo.'+(u.nota?'\n\nMinhas anotações: '+u.nota:'')}
+ return ''}
+async function lbCopiar(tok){const p=lbPedidoDe(tok);if(!p){toast('Não achei o que copiar');return}
+ const t=lbSys()+'\n\nMEU PEDIDO AGORA:\n'+p;
+ if(await lbClip(t)){LBC.txt='';toast('Copiado. Abra o Claude e cole.')}else{LBC.txt=t;render();window.scrollTo(0,0)}}
+const _lbIAboxC=lbIAbox;
+lbIAbox=function(call,x,rot){const t='c'+(++LBC.n);LBC.m[t]=call;
+ return _lbIAboxC(call,x,rot)+`<div class="pfoot"><button class="mini" onclick="lbCopiar('${t}')">📋 Copiar para colar no Claude</button></div>`};
+const _vLbChatC=vLbChat;
+vLbChat=function(n){return lbAntesFim(_vLbChatC(n),`<div class="pfoot"><button class="mini" onclick="lbCopiar('chat')">📋 Copiar minha pergunta com o contexto</button></div>`)};
+const _vLbPainelC=vLbPainel;
+vLbPainel=function(){return lbAntesFim(_vLbPainelC(),`<div class="pfoot"><button class="mini" onclick="lbCopiar('rev')">📋 Copiar pedido de revisão</button></div>`)};
+const _vLabC=vLab;
+vLab=function(){LBC.n=0;LBC.m={};const h=_vLabC();if(!LBC.txt)return h;
+ const box=`<section class="agcard"><h3>📋 Copie o texto abaixo</h3><p class="muted" style="font-size:12.5px">O navegador não deixou copiar sozinho. Toque no texto, selecione tudo, copie e cole no Claude.</p><textarea class="qta" readonly onfocus="this.select()">${esc(LBC.txt)}</textarea><button class="mini" onclick="LBC.txt='';render()">Fechar</button></section>`;
+ return h.replace('</header>',()=>'</header>'+box)};  
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
