@@ -4623,7 +4623,72 @@ endWS=function(ok){const ab=!!(WS&&/^Abdominal · /.test(WS.plan));if(!ab)return
  if(ok)absD().dias[k]=1;save();render();if(ok)toast('Abdominal do dia feito! +5 XP')};
 const _totalXPabd=totalXP;totalXP=function(){return _totalXPabd()+Object.keys((S.abs&&S.abs.dias)||{}).length*5};
 const _vTreinoAbd=vTreino;
-vTreino=function(){const h=_vTreinoAbd(),i=h.indexOf('</header>');return i<0?vAbs()+h:h.slice(0,i+9)+vAbs()+h.slice(i+9)};  
+vTreino=function(){const h=_vTreinoAbd(),i=h.indexOf('</header>');return i<0?vAbs()+h:h.slice(0,i+9)+vAbs()+h.slice(i+9)};
+/* ================= MEDICAÇÃO: remédios, horário tomado, o que senti e relatório para a consulta ================= */
+const MDC={ov:null,dia:null,add:false,txt:''};
+const MDC_EF=['Náusea','Sonolência','Insônia','Dor de cabeça','Tontura','Boca seca','Ansiedade','Agitação','Mais apetite','Menos apetite','Cansaço','Nenhum efeito'];
+function mdcD(){const D=S.medic=S.medic||{};if(!Array.isArray(D.lista))D.lista=[];if(!D.dias)D.dias={};return D}
+function mdcK(){return MDC.dia||dkey(new Date())}
+function mdcDia(k,criar){const D=mdcD(),v={tom:[],ef:[],nota:'',hum:0};if(!D.dias[k]){if(!criar)return v;D.dias[k]=v}
+ const x=D.dias[k];if(!Array.isArray(x.tom))x.tom=[];if(!Array.isArray(x.ef))x.ef=[];return x}
+function mdcAbrir(){const ov=document.createElement('div');ov.className='quiz';ov.innerHTML='<div class="qbox" id="mdcbox" style="padding-top:calc(env(safe-area-inset-top,0px) + 12px)"></div>';
+ document.body.appendChild(ov);MDC.ov=ov;MDC.dia=null;MDC.txt='';MDC.add=false;mdcTela()}
+function mdcFechar(){if(MDC.ov)MDC.ov.remove();MDC.ov=null;render()}
+function mdcNav(n){const b=new Date(mdcK()+'T12:00:00');b.setDate(b.getDate()+n);const k=dkey(b);MDC.dia=k>=dkey(new Date())?null:k;MDC.txt='';mdcTela()}
+function mdcNovo(ev){ev.preventDefault();const f=new FormData(ev.target),n=(f.get('n')||'').toString().trim();if(!n)return;
+ mdcD().lista.push({id:'m'+Date.now().toString(36),n:n.slice(0,50),dose:(f.get('d')||'').toString().trim().slice(0,40),hor:(f.get('h')||'').toString()});MDC.add=false;save();mdcTela()}
+function mdcDel(id){const D=mdcD(),m=D.lista.find(x=>x.id===id);if(!m||!confirm('Tirar "'+m.n+'" da lista? Os registros já feitos continuam guardados.'))return;D.lista=D.lista.filter(x=>x.id!==id);save();mdcTela()}
+function mdcTomei(id){const m=mdcD().lista.find(x=>x.id===id);if(!m)return;const k=mdcK(),d=mdcDia(k,true),now=new Date();
+ d.tom.push({id:'t'+Date.now().toString(36),m:id,n:m.n,dose:m.dose||'',h:k===dkey(now)?pad(now.getHours())+':'+pad(now.getMinutes()):(m.hor||'')});save();mdcTela();toast('Anotado: '+m.n)}
+function mdcHora(tid,v){const t=mdcDia(mdcK(),true).tom.find(x=>x.id===tid);if(t){t.h=v;save()}}
+function mdcTira(tid){const d=mdcDia(mdcK(),true);d.tom=d.tom.filter(x=>x.id!==tid);save();mdcTela()}
+function mdcEf(e){const d=mdcDia(mdcK(),true),i=d.ef.indexOf(e);if(i<0)d.ef.push(e);else d.ef.splice(i,1);save();mdcTela()}
+function mdcSet(f,v){mdcDia(mdcK(),true)[f]=v;save()}
+/* ---------- relatório em texto ---------- */
+function mdcTexto(n){const D=mdcD(),L=[],H=['muito mal','mal','mais ou menos','bem','muito bem'],fim=new Date(mdcK()+'T12:00:00'),ini=new Date(fim);ini.setDate(fim.getDate()-(n-1));
+ const f=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
+ L.push('REGISTRO DE MEDICAÇÃO'+(S.name?' · '+S.name:''));L.push(n===1?'Dia: '+f(fim):'Período: '+f(ini)+' a '+f(fim));
+ if(D.lista.length){L.push('');L.push('Medicações em uso:');D.lista.forEach(m=>L.push('- '+m.n+(m.dose?' · '+m.dose:'')+(m.hor?' · horário habitual '+m.hor:'')))}
+ let reg=0;const cont={};
+ for(let i=0;i<n;i++){const d=new Date(ini);d.setDate(ini.getDate()+i);const x=D.dias[dkey(d)];if(!x)continue;
+  const tom=x.tom||[],ef=x.ef||[];if(!tom.length&&!ef.length&&!x.nota&&!x.hum)continue;reg++;
+  L.push('');L.push(d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})+':');
+  L.push('  Tomou: '+(tom.length?tom.slice().sort((a,b)=>(a.h||'')<(b.h||'')?-1:1).map(t=>(t.h||'sem hora')+' '+t.n+(t.dose?' ('+t.dose+')':'')).join('; '):'nenhum registro'));
+  if(x.hum)L.push('  Como se sentiu: '+H[x.hum-1]);
+  if(ef.length){L.push('  Efeitos: '+ef.join(', '));ef.forEach(e=>{cont[e]=(cont[e]||0)+1})}
+  if(x.nota)L.push('  Observações: '+x.nota)}
+ L.push('');
+ if(!reg)L.push('Sem registros neste período.');
+ else if(n>1){L.push('Resumo: '+reg+' de '+n+' dias com registro.');const c=Object.entries(cont).sort((a,b)=>b[1]-a[1]);if(c.length)L.push('Efeitos mais anotados: '+c.map(([e,q])=>e+' ('+q+(q===1?' dia':' dias')+')').join(', ')+'.')}
+ return L.join('\n').trim()}
+async function mdcCopiar(n){const t=mdcTexto(n);let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+ if(ok){MDC.txt='';mdcTela();toast('Copiado. Cole no WhatsApp, e-mail ou notas.')}else{MDC.txt=t;mdcTela()}}
+/* ---------- tela ---------- */
+function mdcTela(){const box=MDC.ov&&MDC.ov.querySelector('#mdcbox');if(!box)return;const D=mdcD(),hj=dkey(new Date()),k=mdcK(),d=mdcDia(k);
+ const lab=k===hj?'Hoje':new Date(k+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+ const linha=t=>`<div class="agrow" style="margin-top:6px"><label>Tomado às <input type="time" value="${t.h||''}" onchange="mdcHora('${t.id}',this.value)"></label><button class="mini" onclick="mdcTira('${t.id}')">Apagar</button></div>`;
+ const meds=D.lista.map(m=>{const T=d.tom.filter(t=>t.m===m.id);
+  return `<div class="ferec"><div class="ttop"><div><b>${esc(m.n)}</b><small>${esc([m.dose,m.hor&&'habitual '+m.hor].filter(Boolean).join(' · ')||'sem dose anotada')}</small></div><button class="go sm" onclick="mdcTomei('${m.id}')">${T.length?'Tomei de novo':'Tomei'+(k===hj?' agora':'')}</button></div>${T.map(linha).join('')}</div>`}).join('');
+ const orf=d.tom.filter(t=>!D.lista.some(m=>m.id===t.m));
+ const form=`<form class="fnform" onsubmit="mdcNovo(event)"><label class="w">Nome do remédio<input name="n" required maxlength="50"></label><label>Dose (como na receita)<input name="d" maxlength="40" placeholder="ex.: 1 comprimido"></label><label>Horário habitual<input name="h" type="time"></label><button class="go w">Adicionar</button>${D.lista.length?'<button type="button" class="mini w" onclick="MDC.add=false;mdcTela()">Cancelar</button>':''}</form>`;
+ box.innerHTML=`<div class="unhead"><h2>Medicação</h2><button class="mini" onclick="mdcFechar()">Sair</button></div>
+ <div class="dnav"><button onclick="mdcNav(-1)" aria-label="Dia anterior">‹</button><div><b style="text-transform:capitalize">${lab}</b><span>${d.tom.length?d.tom.length+(d.tom.length===1?' tomada registrada':' tomadas registradas'):'nada registrado'}</span></div><button onclick="mdcNav(1)" aria-label="Próximo dia" ${k===hj?'disabled':''}>›</button></div>
+ <section class="agcard"><h3>💊 Meus remédios</h3>${meds||'<p class="muted" style="font-size:13px">Cadastre o primeiro remédio abaixo, com o nome e a dose que estão na receita.</p>'}
+  ${orf.length?`<p class="fecat">Outros registros do dia</p>${orf.map(t=>`<div class="ferec"><b>${esc(t.n)}</b>${linha(t)}</div>`).join('')}`:''}
+  ${MDC.add||!D.lista.length?form:`<button class="mini" onclick="MDC.add=true;mdcTela()">+ Adicionar remédio</button>`}
+  ${D.lista.length?`<details class="pall"><summary>Tirar um remédio da lista</summary>${D.lista.map(m=>`<button class="mini warn" style="margin:4px 4px 0 0" onclick="mdcDel('${m.id}')">✕ ${esc(m.n)}</button>`).join('')}</details>`:''}</section>
+ <section class="agcard"><h3>Como eu me senti</h3><div class="moods">${['😣','😕','😐','🙂','🤩'].map((e,i)=>`<button class="${d.hum===i+1?'on':''}" onclick="mdcSet('hum',${d.hum===i+1?0:i+1});mdcTela()" aria-label="${i+1} de 5">${e}</button>`).join('')}</div>
+  <p class="aglab">O que eu senti</p><div class="chips">${MDC_EF.map(e=>`<button class="${d.ef.includes(e)?'on':''}" onclick="mdcEf('${e}')">${e}</button>`).join('')}</div>
+  <label class="relf">Observações (a que horas apareceu, intensidade, o que ajudou)<textarea class="qta pq" onchange="mdcSet('nota',this.value)">${esc(d.nota||'')}</textarea></label></section>
+ <section class="agcard"><h3>📋 Levar para a consulta</h3><p class="muted" style="font-size:12.5px;margin:0 0 8px">Copia um relatório em texto que termina no dia mostrado acima. Depois é só colar no WhatsApp, no e-mail ou nas notas.</p>
+  <div class="agbtns"><button class="mini" onclick="mdcCopiar(1)">Copiar o dia</button><button class="mini" onclick="mdcCopiar(7)">Copiar a semana</button><button class="mini" onclick="mdcCopiar(30)">Copiar o mês</button></div>
+  ${MDC.txt?`<p class="muted" style="font-size:12.5px;margin:10px 0 4px">O navegador não deixou copiar sozinho. Toque no texto, selecione tudo e copie.</p><textarea class="qta" readonly onfocus="this.select()">${esc(MDC.txt)}</textarea>`:''}</section>
+ <p class="help">Este registro serve para você e para quem te acompanha. Ele não avisa a hora de tomar, não confere dose e não substitui a receita. Não mude nem pare a medicação por conta própria: fale com quem prescreveu. Reação forte (falta de ar, inchaço no rosto, desmaio): SAMU 192. Se surgirem pensamentos de se machucar: CVV 188.</p>`}
+/* ---------- botão na aba Hoje ---------- */
+const _vHojeMdc=vHoje;
+vHoje=function(){const h=_vHojeMdc(),hj=dkey(new Date());if(dkey(viewDate())!==hj)return h;const D=mdcD(),d=D.dias[hj],t=D.lista.filter(m=>d&&(d.tom||[]).some(x=>x.m===m.id)).length;
+ const b=`<button class="sosmini" style="background:#E6DDFB" onclick="mdcAbrir()">💊 Medicação · ${D.lista.length?t+' de '+D.lista.length+(t===1?' tomado hoje':' tomados hoje'):'cadastrar meus remédios'}</button>`;
+ const j=h.indexOf('<ol class="tl');return j<0?h+b:h.slice(0,j)+b+h.slice(j)};  
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
