@@ -4688,7 +4688,59 @@ function mdcTela(){const box=MDC.ov&&MDC.ov.querySelector('#mdcbox');if(!box)ret
 const _vHojeMdc=vHoje;
 vHoje=function(){const h=_vHojeMdc(),hj=dkey(new Date());if(dkey(viewDate())!==hj)return h;const D=mdcD(),d=D.dias[hj],t=D.lista.filter(m=>d&&(d.tom||[]).some(x=>x.m===m.id)).length;
  const b=`<button class="sosmini" style="background:#E6DDFB" onclick="mdcAbrir()">💊 Medicação · ${D.lista.length?t+' de '+D.lista.length+(t===1?' tomado hoje':' tomados hoje'):'cadastrar meus remédios'}</button>`;
- const j=h.indexOf('<ol class="tl');return j<0?h+b:h.slice(0,j)+b+h.slice(j)};  
+ const j=h.indexOf('<ol class="tl');return j<0?h+b:h.slice(0,j)+b+h.slice(j)};
+/* ================= TELA DE TREINO CONCLUÍDO (para printar e postar no GymRats) ================= */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.fimov{position:fixed;inset:0;z-index:60;overflow:auto;background:linear-gradient(160deg,#FFD9B8,#FFF4E8 45%,#CFE6F5);padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;align-items:center}
+.fimc{width:100%;max-width:420px;background:#fff;color:#2A2230;border:3px solid #2A2230;border-radius:26px;box-shadow:5px 6px 0 #2A2230;padding:14px 16px}
+.fimh{display:flex;gap:12px;align-items:center}.fimh img{width:62px;height:62px;border-radius:50%;border:3px solid #2A2230;object-fit:cover;flex:none}
+.fimh h2{font:700 24px/1.1 "Fredoka",sans-serif;margin:0}.fimh small{display:block;color:#7C7079;font-size:12.5px;font-weight:700}
+.fimp{font:600 16px "Fredoka",sans-serif;margin:10px 0 6px}
+.fimn{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fimn div{background:#FFF1E2;border:2px solid #2A2230;border-radius:14px;padding:6px 2px;text-align:center}
+.fimn b{display:block;font:600 19px "Fredoka",sans-serif}.fimn small{font-size:10.5px;font-weight:800;color:#7C7079}
+.fiml{list-style:none;margin:8px 0 0;padding:0}.fiml li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1.5px solid #E9DCCB;font-size:12.5px;font-weight:700}
+.fiml li:first-child{border-top:0}.fiml em{font-style:normal;color:#F07A45;white-space:nowrap;font-weight:800}.fiml small{color:#7C7079;font-weight:700}
+.fimd{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.fimd span{background:#CFE6F5;border:2px solid #2A2230;border-radius:12px;padding:3px 9px;font-size:12px;font-weight:800}
+.fimf{display:flex;justify-content:space-between;margin-top:10px;font-size:11.5px;font-weight:800;color:#7C7079}
+.fimb{margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}.fimb small{font-size:12px;color:#2A2230;font-weight:700}
+</style>`);
+function fimHTML(s){const hj=dkey(new Date()),d=S.days[hj]||{done:{}};let nS=0,nR=0,iso=0,vol=0;
+ const linhas=s.ex.map(e=>{const L=s.log[e.id];if(!L||!L.length||!EX[e.id])return '';const sec=e.unit==='s'||SEC.includes(e.id),suf=sec?' s':(/min/.test(e.ut||'')?' min':'');
+   nS+=L.length;for(const x of L){if(sec)iso+=x.r;else if(!suf){nR+=x.r;vol+=x.r*cgNum(x.l)}}
+   const carga=L[0].l?` <small>${esc(L[0].l)}</small>`:'';
+   return `<li><span>${esc(EX[e.id].n.replace(' ★',''))}${carga}</span><em>${L.map(x=>x.r).join(' · ')}${suf}</em></li>`}).join('');
+ // o que mais foi feito no dia
+ const seg=new Date();seg.setDate(seg.getDate()-((seg.getDay()+6)%7));const semK=dkey(seg);
+ const nSem=S.history.filter(w=>dkey(new Date(w.at))>=semK).length,B=buildDay(new Date()),feitas=B.filter(b=>d.done&&d.done[b.id]).length,st=streak();
+ const dia=[];
+ if(nSem)dia.push('🗓️ '+nSem+'º treino da semana');
+ if(S.abs&&S.abs.dias&&S.abs.dias[hj]&&!/^Abdominal/.test(s.plan))dia.push('🔥 Abdominal do dia');
+ if(S.agacha&&S.agacha.dias&&S.agacha.dias[hj])dia.push('🏋️ '+S.agacha.dias[hj]+' agachamentos');
+ if(S.pompo&&S.pompo.dias&&S.pompo.dias[hj])dia.push('🌸 Pompoarismo');
+ if(d.passos)dia.push('👟 '+d.passos.toLocaleString('pt-BR')+' passos');
+ if(d.corda)dia.push('🪢 '+d.corda.toLocaleString('pt-BR')+' saltos');
+ if(B.length)dia.push('✅ '+feitas+'/'+B.length+' missões');
+ if(st)dia.push('🔥 '+st+(st===1?' dia seguido':' dias seguidos'));
+ const data=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+ return `<div class="fimc"><div class="fimh"><img src="${FACE}" alt=""><div><h2>${s.ok?'Treino concluído ✓':'Treino registrado'}</h2><small style="text-transform:capitalize">${data}</small></div></div>
+  <p class="fimp">${esc(s.plan)}</p>
+  <div class="fimn"><div><b>${fmtDur(s.dur)}</b><small>duração</small></div><div><b>${nS||s.sets}</b><small>séries</small></div><div><b>${nR||'—'}</b><small>repetições</small></div></div>
+  ${iso||vol?`<div class="fimd" style="margin-top:6px">${iso?`<span style="background:#FFF1E2">⏱ ${fmtDur(iso)} em isometria</span>`:''}${vol?`<span style="background:#FFF1E2">≈ ${Math.round(vol).toLocaleString('pt-BR')} kg de volume</span>`:''}</div>`:''}
+  ${linhas?`<ul class="fiml">${linhas}</ul>`:''}
+  ${dia.length?`<div class="fimd">${dia.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
+  <div class="fimf"><span>${esc(S.name||'')}${S.name?' · ':''}Nível ${level(totalXP()).l}</span><span>Jogo da Vida</span></div></div>
+ <div class="fimb"><small>📸 Tire o print e poste no GymRats</small><button class="go" onclick="fimFechar()">Fechar</button></div>`}
+function fimMostrar(s){fimFechar();const ov=document.createElement('div');ov.className='fimov';ov.id='fimov';ov.innerHTML=fimHTML(s);document.body.appendChild(ov)}
+function fimFechar(){const o=document.getElementById('fimov');if(o)o.remove()}
+const _endWSFim=endWS;
+endWS=function(ok){const w=WS;if(!w)return _endWSFim(ok);
+ const s={k:dkey(new Date()),ok:!!ok,plan:w.plan,dur:(Date.now()-w.t0)/1000,sets:w.sets,ex:w.ex.map(e=>({id:e.id,unit:e.unit,ut:e.unitTxt||''})),log:JSON.parse(JSON.stringify(w.log||{}))};
+ _endWSFim(ok);if(!ok&&!s.sets)return;S.fim=s;save();try{fimMostrar(s)}catch(e){}};
+// botão para abrir de novo o resumo do último treino de hoje
+const _vTreinoFim=vTreino;
+vTreino=function(){const h=_vTreinoFim();if(!S.fim||S.fim.k!==dkey(new Date()))return h;
+ const b=`<button class="mini" style="width:100%;margin-bottom:12px" onclick="fimMostrar(S.fim)">📸 Abrir o resumo do treino de hoje</button>`,i=h.indexOf('</header>');
+ return i<0?b+h:h.slice(0,i+9)+b+h.slice(i+9)};  
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
