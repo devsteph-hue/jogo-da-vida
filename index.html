@@ -4740,7 +4740,52 @@ endWS=function(ok){const w=WS;if(!w)return _endWSFim(ok);
 const _vTreinoFim=vTreino;
 vTreino=function(){const h=_vTreinoFim();if(!S.fim||S.fim.k!==dkey(new Date()))return h;
  const b=`<button class="mini" style="width:100%;margin-bottom:12px" onclick="fimMostrar(S.fim)">📸 Abrir o resumo do treino de hoje</button>`,i=h.indexOf('</header>');
- return i<0?b+h:h.slice(0,i+9)+b+h.slice(i+9)};  
+ return i<0?b+h:h.slice(0,i+9)+b+h.slice(i+9)};
+/* ================= ESTUDAR: a Casinha vira só questões + conselhos do Barney ================= */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.bnrow{display:flex;gap:10px;align-items:flex-end}.bnav{width:66px;flex:none}
+.bnav .tsvg{width:66px;height:66px;display:block}.bnav .tsvg .ol{stroke:var(--ol);stroke-width:2.5}.bnav .tsvg .tl{fill:none;stroke:#2A2230;stroke-width:3;stroke-linecap:round}
+.bnrow .fnbal{flex:1;margin:0}
+.esm{cursor:pointer}
+</style>`);
+function bnAvatar(){const T=tama();return `<div class="bnav" aria-hidden="true">${tGato('guardiao',T.guardiao,'feliz')}</div>`}
+function bnBalao(txt){return `<div class="bnrow">${bnAvatar()}<div class="fnbal"><b class="n">${esc(tama().guardiao.nome)}</b>${esc(txt)}</div></div>`}
+// recado do Barney na aba Hoje: só quando tem algo a dizer
+function bnHoje(){try{const B=buildDay(new Date()),d=day(),f=B.filter(b=>!d.done[b.id]).length,st=streak(),h=new Date().getHours();
+  if(B.length&&f===0)return 'Você cumpriu todas as missões de hoje. Estou orgulhoso! 💙';
+  if(h>=18&&f>0)return `Ainda ${f===1?'falta 1 missão':'faltam '+f+' missões'} hoje.${st?` Sua ofensiva de ${st} ${st===1?'dia':'dias'} conta com você.`:''}`;
+  return ''}catch(e){return ''}}
+function esAbrir(mat){quizAbrir();if(mat)qzComecar(mat)}
+vCasinha=function(){const D=qzDados(),n=qzDueN(),tot=Object.values(D.st).reduce((a,s)=>a+s.t,0),ok=Object.values(D.st).reduce((a,s)=>a+s.ok,0);
+ let cd='';if(D.prova){const f=Math.ceil((new Date(D.prova+'T12:00:00')-new Date(dkey(new Date())+'T12:00:00'))/864e5);cd=f>0?`<span class="pill">⏳ faltam ${f} dias para a prova</span>`:f===0?'<span class="pill">🍀 a prova é hoje</span>':''}
+ const mats=QMAT.map(m=>{const s=D.st[m]||{ok:0,t:0};return `<li class="esm" onclick="esAbrir('${m}')"><span>${m}</span><b>${s.t?Math.round(100*s.ok/s.t)+'%':'—'}</b><em>${s.t} feitas</em></li>`}).join('');
+ if(!BTXT)BTXT=barneyConselho();
+ return `<header class="ph"><h1>Estudar</h1><p class="muted">Questões do concurso e os conselhos do ${esc(tama().guardiao.nome)}.</p></header>
+ <section class="agcard"><div class="ttop"><h3 style="margin:0">📚 Concurso de banco</h3>${cd}</div>
+  <div class="pnums" style="margin-top:8px"><div><b>${tot}</b><small>respondidas</small></div><div><b>${tot?Math.round(100*ok/tot)+'%':'—'}</b><small>de acerto</small></div><div><b>${n}</b><small>para revisar hoje</small></div></div>
+  <button class="go qbig" onclick="esAbrir('mix')">🎲 Rodada misturada (10 questões)</button>
+  ${n?`<button class="mini" style="width:100%;margin-top:8px" onclick="esAbrir('rev')">🔁 Revisão de hoje (${n})</button>`:''}
+  ${D.erros.length?`<button class="mini" style="width:100%;margin-top:8px" onclick="esAbrir('erros')">Refazer as que errei (${D.erros.length})</button>`:''}
+  <p class="aglab">Por matéria (toque para treinar)</p><ul class="rlist">${mats}</ul>
+  <button class="mini" style="width:100%;margin-top:10px" onclick="esAbrir()">Mais opções: data da prova e questões de provas reais</button></section>
+ <section class="agcard"><h3>🛡 Conselhos do ${esc(tama().guardiao.nome)}</h3>${bnBalao(BTXT)}
+  <div class="chips" style="margin-top:10px">${BARNEY_CAT.map(c=>`<button class="${c===BTOP?'on':''}" onclick="BTOP='${c}';BTXT=barneyConselho('${c}');render()">${c}</button>`).join('')}</div>
+  <div class="pfoot"><button class="mini" onclick="BTXT=barneyConselho();render()">Outro conselho</button>${BTOP==='Ansiedade'||BTOP==='Raiva'?`<button class="mini" onclick="go('calma')">Ir para a Calma</button>`:''}</div>
+  <p class="muted" style="font-size:12px;margin:8px 0 0">O Barney inspira, mas não substitui psicólogo nem médico. Se estiver difícil, procure alguém de confiança.</p></section>`};
+// a aba passa a se chamar Estudar
+(function(){const b=document.querySelector('.tabs [data-t=casinha]');if(b)b.innerHTML='<i aria-hidden="true">📚</i>Estudar'})();
+// Barney aparece na aba Hoje quando tem recado
+const _vHojeBn=vHoje;
+vHoje=function(){const h=_vHojeBn();if(dkey(viewDate())!==dkey(new Date()))return h;const m=bnHoje();if(!m)return h;
+ const j=h.indexOf('<ol class="tl');return j<0?h:h.slice(0,j)+`<section class="agcard" style="padding:10px 12px">${bnBalao(m)}</section>`+h.slice(j)};
+/* ================= QUESTÕES SEM A PERSONAGEM 3D ================= */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.qtopo{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;border-bottom:2.5px solid var(--ol);background:var(--sf)}
+.qtopo b{font:600 18px "Fredoka",sans-serif}
+</style>`);
+quizAbrir=function(){const ov=document.createElement('div');ov.className='quiz';
+ ov.innerHTML='<div class="qtopo"><b>📚 Estudar</b><button class="mini" onclick="quizFechar()">Sair</button></div><div class="qbox" id="qbox"></div>';
+ document.body.appendChild(ov);QZS.ov=ov;QZS.on=true;qzMenu()};  
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
