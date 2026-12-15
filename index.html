@@ -4234,6 +4234,291 @@ const sAntes=vSessao;
 vSessao=function(){let h=sAntes();const e=WS&&WS.ex[WS.i];if(!e||!ALT[e.id])return h;
  return h.replace('<p class="tg">',`<p class="cgd"><b>${esc(ALT[e.id][0])}</b> · se incomodar: ${esc(ALT[e.id][1])}</p><p class="tg">`)};
 })();
+/* ================= LABORATÓRIO: autoconhecimento, pensamento crítico e evolução pessoal =================
+   Módulo independente. Dados em S.lab (entram no backup). A chave da IA fica fora do backup. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.lbg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.lbg button{text-align:left;background:var(--sf);color:var(--tx);border:2.5px solid var(--ol);border-radius:18px;box-shadow:var(--sh);padding:12px}
+.lbg i{font-style:normal;font-size:24px;display:block}.lbg b{display:block;font:600 16px "Fredoka",sans-serif}.lbg small{display:block;color:var(--mu);font-size:12px}.lbg em{font-style:normal;font-size:11px;font-weight:800;color:var(--pe2)}
+.lbh{cursor:pointer}.lbh b{display:block;font-size:14.5px}.lbh small{color:var(--mu);font-size:12px}
+.lbm{background:var(--sf2);border-radius:14px 14px 14px 4px;padding:8px 11px;margin:6px 28px 6px 0;font-size:14px;line-height:1.45}
+.lbm.eu{background:var(--pe);color:#2A2230;border-radius:14px 14px 4px 14px;margin:6px 0 6px 28px}
+.lbop{border-left:4px solid var(--ln);padding-left:10px;margin-top:10px}
+.lbl{list-style:none;margin:8px 0 0;padding:0}.lbl li{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:6px 0;border-top:1px solid var(--ln);font-size:13.5px}.lbl li:first-child{border-top:0}.lbl em{font-style:normal;font-size:12px;color:var(--mu)}
+.lbq{font:600 17px/1.4 "Fredoka",sans-serif;margin:4px 0 10px}
+</style>`);
+const LB={sub:'painel',open:null,busy:false,err:'',txt:'',cat:'Filosofia',cfg:false};
+const LB_EMO=['Raiva','Medo','Tristeza','Vergonha','Culpa','Ciúme','Ansiedade','Frustração','Alegria','Orgulho'];
+// [categoria, nome, ideia central, melhor argumento a favor, críticas mais fortes, leituras]
+const LB_IDEO=[
+['Filosofia','Estoicismo','Viver bem é agir com virtude e separar o que depende de mim do que não depende.','Dá serenidade e foco no que é controlável; inspirou a terapia cognitiva.','Pode virar resignação diante de injustiças e frieza com as próprias emoções.','Epicteto, Manual; Marco Aurélio, Meditações; Sêneca, Cartas a Lucílio.'],
+['Filosofia','Existencialismo','Não existe sentido pronto: cada pessoa se define pelas escolhas que faz.','Devolve a liberdade e a responsabilidade ao indivíduo.','Subestima o peso de biologia, classe e cultura; pode levar à angústia ou ao relativismo.','Sartre, O existencialismo é um humanismo; Beauvoir, Por uma moral da ambiguidade; Camus, O mito de Sísifo.'],
+['Filosofia','Utilitarismo','A ação certa é a que produz mais bem-estar para o maior número.','É um critério claro, imparcial e atento às consequências reais.','Pode justificar sacrificar minorias; bem-estar é difícil de medir e comparar.','Mill, Utilitarismo; Singer, Ética prática; crítica em Bernard Williams, Utilitarismo: a favor e contra.'],
+['Filosofia','Ética do dever (Kant)','Agir só por regras que eu aceitaria como lei para todos; pessoas nunca são apenas meios.','Protege a dignidade e os direitos mesmo quando violá-los traria vantagem.','É rígida quando deveres entram em conflito ou as consequências são graves.','Kant, Fundamentação da metafísica dos costumes.'],
+['Filosofia','Ética das virtudes','A pergunta central é que tipo de pessoa ser; virtude é hábito e equilíbrio entre excessos.','Olha o caráter e a vida inteira, não atos isolados.','Orienta pouco em dilemas concretos; a lista de virtudes varia entre culturas.','Aristóteles, Ética a Nicômaco; MacIntyre, Depois da virtude.'],
+['Filosofia','Ceticismo','Proporcionar a crença à evidência e suspender o juízo quando ela falta.','Protege contra dogmas, enganos e autoengano.','Levado ao extremo, paralisa: é preciso agir sem certeza.','Sexto Empírico, Hipotiposes pirrônicas; Hume, Investigação sobre o entendimento humano.'],
+['Política','Liberalismo','Liberdade individual, direitos iguais perante a lei e poder limitado.','Protege as pessoas do abuso de poder e permite que modos de vida diferentes convivam.','Liberdade formal não garante oportunidades reais; pode enfraquecer laços comunitários.','Locke, Segundo tratado sobre o governo; Mill, Sobre a liberdade; Rawls, Uma teoria da justiça.'],
+['Política','Conservadorismo','Instituições e tradições guardam sabedoria acumulada; mudanças devem ser graduais.','A prudência evita os danos de rupturas; valoriza família, comunidade e continuidade.','Pode preservar injustiças herdadas e resistir a direitos novos.','Burke, Reflexões sobre a revolução na França; Oakeshott, Ser conservador; Scruton, Como ser um conservador.'],
+['Política','Socialismo','Os meios de produção devem servir ao conjunto da sociedade, com igualdade material.','Desigualdade extrema esvazia a liberdade real; necessidades básicas são direitos.','O planejamento central do século XX concentrou poder e coordenou mal a economia.','Marx e Engels, Manifesto comunista; G. A. Cohen, Por que não o socialismo?; crítica em Hayek, O caminho da servidão.'],
+['Política','Social-democracia','Economia de mercado com Estado de bem-estar, impostos progressivos e serviços públicos.','Países nórdicos combinaram prosperidade, liberdade e baixa desigualdade.','Carga tributária alta e Estado pesado; à esquerda, é acusada de manter o capitalismo.','Bernstein, Socialismo evolucionário; Esping-Andersen, Os três mundos do Estado de bem-estar.'],
+['Política','Libertarianismo','Cada pessoa é dona de si e do que produz; o Estado deve ser mínimo.','Leva a liberdade individual e a propriedade a sério, sem exceções convenientes.','Ignora desigualdades de partida e bens públicos que o mercado não fornece.','Nozick, Anarquia, Estado e utopia; Rothbard, A ética da liberdade.'],
+['Política','Anarquismo','Hierarquias coercitivas são ilegítimas; a sociedade pode se organizar por cooperação voluntária.','Denuncia abusos do Estado e do capital e aposta na autogestão.','Faltam exemplos duradouros em larga escala; quem garante direitos e defesa?','Kropotkin, A conquista do pão; Bakunin, Deus e o Estado.'],
+['Política','Nacionalismo','A nação é a comunidade política principal e deve se governar.','Cria solidariedade entre estranhos e sustenta a autodeterminação dos povos.','Pode excluir minorias e alimentar conflitos entre países.','Gellner, Nações e nacionalismo; Anderson, Comunidades imaginadas; Hazony, A virtude do nacionalismo.'],
+['Economia','Liberalismo econômico','Preços livres coordenam o conhecimento disperso melhor que qualquer planejador.','Mercados abertos geraram o maior aumento de riqueza da história.','Sem regulação há crises, monopólios e custos ambientais que ninguém paga.','Adam Smith, A riqueza das nações; Hayek, O uso do conhecimento na sociedade; Mises, Ação humana.'],
+['Economia','Keynesianismo','A demanda pode ficar baixa por muito tempo; o governo deve gastar nas recessões.','Explica o desemprego em massa e orientou a saída de grandes crises.','Estímulos viram dívida e inflação, e são difíceis de retirar depois.','Keynes, Teoria geral do emprego, do juro e da moeda; crítica em Friedman, Capitalismo e liberdade.'],
+['Economia','Marxismo','O lucro nasce do trabalho não pago; o capitalismo gera concentração e crises.','Dá uma leitura poderosa de conflito de classes e desigualdade.','A teoria do valor-trabalho é rejeitada pela economia dominante; várias previsões não se confirmaram.','Marx, O capital; crítica em Böhm-Bawerk, Karl Marx e o fechamento do seu sistema.'],
+['Economia','Monetarismo','Inflação vem do excesso de moeda; o banco central deve seguir regras estáveis.','Ajudou a explicar e a controlar a inflação alta dos anos 1970 e 1980.','A relação entre moeda e preços se mostrou instável; o desemprego da desinflação foi alto.','Friedman, Capitalismo e liberdade; Friedman e Schwartz, Uma história monetária dos Estados Unidos.'],
+['Economia','Desenvolvimentismo','Países atrasados precisam do Estado para industrializar e mudar sua estrutura produtiva.','Industrializações tardias, como as do Leste Asiático, tiveram forte ação estatal.','Na América Latina, a proteção gerou ineficiência, inflação e dívida.','Celso Furtado, Formação econômica do Brasil; Prebisch (textos da CEPAL); Ha-Joon Chang, Chutando a escada.'],
+['Religião','Cristianismo','Deus se revelou em Jesus Cristo; a vida se orienta pela fé, pela graça e pelo amor ao próximo.','Oferece sentido, perdão e comunidade, e inspirou obras de caridade e a ideia de dignidade de toda pessoa.','O problema do mal, os conflitos históricos em nome da fé e a exclusividade da salvação.','Evangelhos; Agostinho, Confissões; C. S. Lewis, Cristianismo puro e simples.'],
+['Religião','Islamismo','Há um só Deus e Maomé é seu último profeta; a vida se organiza pela submissão a Deus.','Disciplina espiritual diária, forte senso de comunidade e de justiça social.','Debates sobre lei religiosa e direitos individuais, e sobre leituras literais do texto.','Alcorão; Karen Armstrong, Maomé: uma biografia do profeta.'],
+['Religião','Judaísmo','A aliança entre Deus e o povo de Israel, vivida pelo estudo e pela prática dos mandamentos.','Tradição de debate, memória e ética aplicada ao cotidiano.','Tensão entre lei tradicional e vida moderna, e entre particularidade e universalismo.','Torá e Talmude; Heschel, Deus em busca do homem.'],
+['Religião','Budismo','O sofrimento nasce do apego; ele cessa pelo caminho de ética, meditação e sabedoria.','Práticas de atenção com efeitos estudados pela ciência; não depende de um deus criador.','Karma e renascimento não são verificáveis; o desapego pode virar afastamento do mundo.','Dhammapada; Walpola Rahula, O que o Buda ensinou.'],
+['Religião','Hinduísmo','Há uma realidade última por trás da diversidade; vive-se o dever (dharma) em busca da libertação.','Pluralidade de caminhos espirituais e uma filosofia sofisticada da mente.','A associação histórica com o sistema de castas; karma e renascimento não são verificáveis.','Bhagavad Gita; Upanishads.'],
+['Religião','Espiritismo','O espírito sobrevive à morte, reencarna e evolui; a caridade é o centro da prática.','Consola diante da morte e dá sentido moral ao sofrimento.','Falta evidência replicável de comunicação com espíritos; diverge da doutrina cristã tradicional.','Allan Kardec, O livro dos espíritos.'],
+['Religião','Religiões afro-brasileiras','Candomblé e Umbanda cultuam orixás e ancestrais; o axé liga pessoas, natureza e comunidade.','Preservam memória e identidade, acolhem e integram corpo, música e natureza.','Como em outras religiões, as afirmações sobrenaturais não são verificáveis; há debate sobre o sacrifício de animais.','Reginaldo Prandi, Mitologia dos orixás; Pierre Verger, Orixás.'],
+['Religião','Ateísmo e humanismo secular','Não há evidência suficiente de deuses; a ética se apoia em razão, empatia e ciência.','Dispensa o sobrenatural e assume responsabilidade humana integral.','Dificuldade de fundamentar valores objetivos; perda de rito, comunidade e consolo.','Hume, Diálogos sobre a religião natural; Russell, Por que não sou cristão; Dawkins, Deus, um delírio.'],
+['Sociedade','Feminismo','Mulheres e homens devem ter os mesmos direitos, oportunidades e liberdade.','Conquistou voto, educação, trabalho e proteção contra a violência.','Críticos dizem que algumas vertentes generalizam demais ou subestimam escolhas individuais; há disputas internas.','Wollstonecraft, Reivindicação dos direitos da mulher; Beauvoir, O segundo sexo; bell hooks, O feminismo é para todo mundo.'],
+['Sociedade','Ambientalismo','A economia depende de limites ecológicos que estão sendo ultrapassados.','Os custos de clima e poluição recaem sobre terceiros e sobre gerações futuras.','Críticos apontam custos para os mais pobres e prioridades mal escolhidas.','Rachel Carson, Primavera silenciosa; relatórios do IPCC; crítica em Lomborg, O ambientalista cético.'],
+['Sociedade','Meritocracia','Posições e recompensas devem seguir talento e esforço, não origem.','Incentiva o esforço e é melhor que privilégio de berço ou favoritismo.','Os pontos de partida são desiguais; quem fica para trás acaba culpado pelo próprio fracasso.','Michael Young, A ascensão da meritocracia; Sandel, A tirania do mérito.']];
+const LB_PERG=['O que eu digo que é prioridade, mas a minha agenda não mostra?','Em que assunto eu nunca mudei de ideia nos últimos cinco anos? Por quê?','Que crítica eu recebo de pessoas diferentes e costumo descartar?','O que eu estou evitando decidir, e o que essa demora já está me custando?','Que crença minha eu herdei sem nunca examinar?','Se alguém observasse só as minhas ações por um mês, o que concluiria que eu valorizo?','Em que situação eu costumo me colocar como vítima? Qual foi a minha parte?','O que eu faria diferente se ninguém fosse saber nem julgar?','De que opinião eu discordo sem conseguir explicar bem o argumento do outro lado?','Que conforto de hoje custa caro para quem eu quero ser daqui a cinco anos?','Quando foi a última vez que eu estava errada sobre algo importante? Como descobri?','O que eu cobro dos outros e não entrego?','Que emoção eu costumo esconder atrás da raiva?','Se o meu ciúme pudesse falar, do que ele diria que tem medo?','Que história eu conto sobre mim que já não é verdade?','O que eu continuo fazendo só porque já investi muito tempo nisso?','De quem eu sinto inveja, e o que isso revela sobre o que eu quero?','Que evidência me faria mudar de opinião no tema em que eu tenho mais certeza?','O que eu chamo de falta de tempo e, na verdade, é falta de prioridade?','Que conversa difícil eu estou adiando?'];
+const LB_PED={
+ esp:'Leia este registro do Espelho junto com o contexto. Diga: 1) que padrão aparece; 2) um possível ponto cego, como hipótese e não como certeza; 3) uma pergunta para eu investigar.',
+ cre:'Apresente o melhor argumento CONTRA esta crença, como um defensor inteligente da posição oposta apresentaria. Depois diga que tipo de evidência separaria os dois lados e cite autores ou obras reais, se houver. Não diga qual lado está certo.',
+ dec:'Analise este dilema: o que cada opção protege e o que arrisca, o que eu posso estar evitando ver e que informação falta. Não decida por mim.',
+ per:'Leia a pergunta e a minha resposta. Aponte o que a resposta evita ou assume sem examinar e devolva uma pergunta de aprofundamento. Sem julgar.',
+ exp:'Avalie este experimento: a hipótese é testável? O que os registros diários sugerem? Que ajuste deixaria o teste mais claro?',
+ obj:'Compare este objetivo com os números das últimas 4 semanas. Diga sem rodeios o que eles mostram e qual é o menor ajuste possível para a próxima semana.'};
+/* ---------- dados ---------- */
+function lbD(){const D=S.lab=S.lab||{};for(const k of['esp','cre','dec','per','exp','obj','chat','rev'])if(!Array.isArray(D[k]))D[k]=[];if(!D.ideo)D.ideo={};if(typeof D.mem!=='string')D.mem='';if(!D.modelo)D.modelo='claude-sonnet-5-5';return D}
+function lbKey(){try{return localStorage.getItem('jdv-lab-key')||''}catch(e){return ''}}
+const lbId=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const lbDt=t=>new Date(t||Date.now()).toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+const lbDk=k=>new Date(k+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+const lbN=v=>String(Math.round(v*10)/10).replace('.',',');
+const lbAvg=a=>{a=a.filter(v=>v!=null&&!isNaN(v));return a.length?a.reduce((s,v)=>s+v,0)/a.length:null};
+function lbGet(col,id){return lbD()[col].find(x=>x.id===id)}
+function lbUp(col,id,f,v){const x=lbGet(col,id);if(!x)return;x[f]=v;save()}
+function lbTog(col,id,f,v){const x=lbGet(col,id);if(!x)return;x[f]=x[f]===v?'':v;save();render()}
+function lbAdd(col,o){o.id=lbId();o.t=Date.now();lbD()[col].unshift(o);LB.open=o.id;save();render()}
+function lbDel(col,id){if(!confirm('Apagar este registro?'))return;const D=lbD();D[col]=D[col].filter(x=>x.id!==id);LB.open=null;save();render()}
+function lbGo(s){LB.sub=s;LB.open=null;LB.err='';window.scrollTo(0,0);render()}
+/* ---------- peças de tela ---------- */
+function lbT(col,id,f,rot,ph,linhas){const x=lbGet(col,id)||{},v=esc(x[f]||''),ev=`onchange="lbUp('${col}','${id}','${f}',this.value)"`;
+ return `<label class="relf">${rot}${linhas?`<textarea class="qta pq" placeholder="${ph||''}" ${ev}>${v}</textarea>`:`<input value="${v}" placeholder="${ph||''}" ${ev}>`}</label>`}
+function lbC(col,id,f,ops){const x=lbGet(col,id)||{};return `<div class="agop">${ops.map(o=>`<button class="${x[f]===o?'on':''}" onclick="lbTog('${col}','${id}','${f}','${o}')">${o}</button>`).join('')}</div>`}
+function lbItem(col,x,tit,sub,corpo){const on=LB.open===x.id;
+ return `<article class="tlc ${on?'sug':''}"><div class="lbh" onclick="LB.open=${on?'null':"'"+x.id+"'"};render()"><b>${esc(String(tit||'').slice(0,90))||'Sem título'}</b><small>${sub}</small></div>${on?corpo()+`<div class="pfoot"><button class="mini" onclick="LB.open=null;render()">Fechar</button><button class="mini warn" onclick="lbDel('${col}','${x.id}')">Apagar</button></div>`:''}</article>`}
+function lbBtn(k,call,rot){const tem=!!lbKey();return `<button class="mini" ${LB.busy?'disabled':''} onclick="${tem?call:'LB.cfg=true;render()'}">${LB.busy===k?'Pensando…':'🤖 '+(tem?rot:'IA não conectada · conectar')}</button>`}
+function lbIAbox(call,x,rot){return (x&&x.ia?`<div class="fnbal"><b class="n">IA · ${lbDt(x.iaT)}</b>${esc(x.ia).replace(/\n/g,'<br>')}</div>`:'')+`<div class="pfoot">${lbBtn(call,call,rot||'Analisar com a IA')}</div>`}
+/* ---------- IA: só funciona com a sua chave; sem ela, nada é simulado ---------- */
+async function lbIA(msgs,sys,max){const key=lbKey();if(!key)throw new Error('Conecte a IA primeiro.');
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+  body:JSON.stringify({model:lbD().modelo,max_tokens:max||1000,system:sys,messages:msgs})});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('Erro '+r.status));
+ const t=(j.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\n').trim();if(!t)throw new Error('A IA respondeu vazio.');return t}
+function lbErro(e){const m=String((e&&e.message)||e);
+ if(/failed to fetch|networkerror|load failed/i.test(m))return 'Não consegui falar com a API. Confira a internet.';
+ if(/api[- _]?key|authentication/i.test(m))return 'A chave não foi aceita. Confira em Conectar a IA.';
+ if(/model/i.test(m))return 'Problema com o modelo configurado ('+m+'). Confira o nome em Conectar a IA.';
+ return 'A IA não respondeu: '+m}
+function lbPadroes(){const D=lbD(),out=[],mes=Date.now()-30*864e5;
+ const cnt=a=>{const c={};a.forEach(v=>{v=String(v||'').trim().toLowerCase();if(v)c[v]=(c[v]||0)+1});return Object.entries(c).sort((x,y)=>y[1]-x[1])};
+ const fm=L=>L.slice(0,3).map(([k,n])=>k+' ('+n+')').join(', ');
+ const e=cnt(D.esp.map(x=>x.emo)),p=cnt(D.esp.map(x=>x.pad)).filter(x=>x[1]>=2);
+ if(e.length)out.push('Emoções mais registradas no Espelho: '+fm(e)+'.');
+ if(p.length)out.push('Padrões que você mesma nomeou mais de uma vez: '+fm(p)+'.');
+ const ds=[],lim=dkey(new Date(mes));for(const k in S.days){if(k<lim)continue;const m=S.days[k]&&S.days[k].dsl;if(m)for(const id in m)ds.push(m[id].n)}
+ if(ds.length)out.push('Deslizes nos últimos 30 dias: '+fm(cnt(ds))+'.');
+ const cj=((S.rel&&S.rel.log)||[]).filter(x=>x.tipo==='ciume'&&x.t>mes);
+ if(cj.length)out.push(cj.length+' registro(s) de ciúme em 30 dias, de '+lbN(lbAvg(cj.map(x=>x.antes)))+' para '+lbN(lbAvg(cj.map(x=>x.depois)))+' depois do passo a passo.');
+ const rv=((S.calm&&S.calm.log)||[]).filter(x=>x.t>mes);if(rv.length)out.push(rv.length+' pausa(s) de raiva em 30 dias.');
+ const ng=cnt(((S.nic&&S.nic.vont)||[]).concat((S.nic&&S.nic.desl)||[]).map(x=>x.g));if(ng.length)out.push('Gatilhos de nicotina: '+fm(ng)+'.');
+ return out}
+function lbCtx(){const D=lbD(),c=(s,n)=>String(s||'').slice(0,n),L=[],P=lbPadroes();
+ if(P.length)L.push('PADRÕES: '+P.join(' '));
+ if(D.esp.length)L.push('ESPELHO (recentes): '+D.esp.slice(0,5).map(x=>'['+c(x.emo,20)+' '+(x.int||'')+'] '+c(x.sit,120)+' | pensou: '+c(x.pens,80)+' | fez: '+c(x.fiz,80)+' | padrão: '+c(x.pad,40)).join(' // '));
+ if(D.cre.length)L.push('CRENÇAS: '+D.cre.slice(0,8).map(x=>'"'+c(x.txt,120)+'" (certeza '+(x.conf||'?')+'%, '+(x.st||'Firme')+')').join('; '));
+ const dp=D.dec.filter(x=>(x.st||'Pendente')==='Pendente');
+ if(dp.length)L.push('DECISÕES PENDENTES: '+dp.slice(0,5).map(x=>c(x.t,100)+' ['+(x.ops||[]).map(o=>c(o.n,40)).join(' x ')+']'+(x.prazo?' até '+x.prazo:'')).join('; '));
+ const ea=D.exp.filter(x=>!x.conc);
+ if(ea.length)L.push('EXPERIMENTOS EM ANDAMENTO: '+ea.slice(0,5).map(x=>{const i=lbExpInfo(x);return c(x.h,100)+' ('+i.feitos+' de '+i.pass+' dias feitos, total '+i.n+')'}).join('; '));
+ if(D.obj.length)L.push('OBJETIVOS x AÇÕES (4 semanas): '+D.obj.slice(0,6).map(o=>c(o.n,80)+': '+lbObjNum(o)).join('; '));
+ const ia=Object.keys(D.ideo).filter(k=>D.ideo[k].pos);if(ia.length)L.push('POSIÇÕES SOBRE CORRENTES: '+ia.slice(0,12).map(k=>k+' = '+D.ideo[k].pos).join('; '));
+ return L.join('\n').slice(0,4500)||'Ainda sem registros.'}
+function lbSys(){const n=(S.name||'').split(' ')[0];
+ return `Você é a interlocutora do Laboratório, área de autoconhecimento e pensamento crítico de um aplicativo pessoal${n?'. A usuária se chama '+n:''}.
+Seja direta, calorosa e honesta. Aponte contradições entre o que ela diz querer e o que os registros mostram, com gentileza e sem sermão. Faça no máximo uma pergunta por resposta. Não invente fatos sobre ela: use só o contexto abaixo e o que ela disser; quando não souber, diga.
+Em temas políticos, religiosos, econômicos e morais em disputa, apresente o melhor argumento de cada lado como os próprios defensores apresentariam e não dê veredito seu. Cite apenas autores e obras reais; nunca invente citações, números ou links, e diga quando não tiver certeza de uma fonte.
+Você não é terapeuta nem médica e não faz diagnóstico. Se houver sinal de risco (pensar em se machucar, violência), acolha e indique o CVV, telefone 188, e ajuda profissional.
+Responda em português do Brasil, em texto simples, sem markdown, em até 200 palavras, salvo pedido diferente.
+
+CONTEXTO (registros dela no aplicativo):
+${lbCtx()}
+
+MEMÓRIA DE CONVERSAS ANTERIORES:
+${lbD().mem||'(vazia)'}`}
+async function lbPedir(col,id){const x=lbGet(col,id);if(!x||LB.busy)return;LB.busy="lbPedir('"+col+"','"+id+"')";LB.err='';render();
+ try{const d=Object.assign({},x);delete d.ia;delete d.iaT;delete d.id;
+  const r=await lbIA([{role:'user',content:LB_PED[col]+'\n\nRegistro: '+JSON.stringify(d)+(col==='obj'?'\nNúmeros: '+lbObjNum(x):'')}],lbSys(),900);x.ia=r;x.iaT=Date.now();save()}
+ catch(e){LB.err=lbErro(e)}LB.busy=false;render()}
+async function lbEnviar(){const D=lbD(),t=(LB.txt||'').trim();if(!t||LB.busy)return;if(!lbKey()){LB.cfg=true;render();return}
+ D.chat.push({r:'user',c:t,t:Date.now()});LB.txt='';LB.busy='chat';LB.err='';render();
+ try{const m=D.chat.slice(-16).map(x=>({role:x.r,content:x.c}));while(m.length&&m[0].role!=='user')m.shift();
+  const r=await lbIA(m,lbSys(),1000);D.chat.push({r:'assistant',c:r,t:Date.now()});save();lbCompactar()}
+ catch(e){D.chat.pop();LB.txt=t;LB.err=lbErro(e)}LB.busy=false;render()}
+// conversa longa: as mensagens antigas viram um resumo guardado em S.lab.mem
+async function lbCompactar(){const D=lbD();if(D.chat.length<=30)return;const velho=D.chat.slice(0,16);
+ try{const r=await lbIA([{role:'user',content:'Atualize a memória de longo prazo sobre esta pessoa. Junte a memória atual com a conversa abaixo e devolva um resumo de até 180 palavras com fatos, padrões, crenças em revisão, decisões e compromissos. Só o resumo.\n\nMEMÓRIA ATUAL: '+(D.mem||'(vazia)')+'\n\nCONVERSA:\n'+velho.map(m=>(m.r==='user'?'Ela: ':'IA: ')+m.c).join('\n')}],'Você resume conversas com fidelidade, sem inventar nada.',500);
+  D.mem=r;D.chat=D.chat.slice(16);save()}catch(e){}}
+async function lbRevisar(){if(LB.busy)return;LB.busy='rev';LB.err='';render();
+ try{const r=await lbIA([{role:'user',content:'Faça a minha revisão periódica com base no contexto, em tópicos curtos: padrões identificados; crenças em revisão; decisões pendentes; compromissos em andamento; a maior distância entre objetivo e ação; e uma única prioridade para os próximos 7 dias. Se faltar registro em algum item, diga que falta.'}],lbSys(),900);
+  const D=lbD();D.rev.unshift({t:Date.now(),txt:r});D.rev=D.rev.slice(0,12);save()}catch(e){LB.err=lbErro(e)}LB.busy=false;render()}
+async function lbPergIA(){if(LB.busy)return;LB.busy='perg';LB.err='';render();
+ try{const r=await lbIA([{role:'user',content:'Com base no contexto, escreva 3 perguntas difíceis e específicas que eu preciso investigar, ligadas ao que os meus registros mostram. Uma por linha, sem numeração e sem comentários.'}],lbSys(),300);
+  const D=lbD();r.split('\n').map(s=>s.replace(/^[\s\-\d.)•]+/,'').trim()).filter(s=>s.length>12&&s.includes('?')).slice(0,3).forEach(q=>D.per.unshift({id:lbId(),t:Date.now(),q,r:'',src:'IA'}));save()}
+ catch(e){LB.err=lbErro(e)}LB.busy=false;render()}
+function lbIdeo(i,f,v){const D=lbD(),n=LB_IDEO[i][1];(D.ideo[n]=D.ideo[n]||{})[f]=v;save()}
+async function lbIdeoIA(i){if(LB.busy)return;const n=LB_IDEO[i][1];LB.busy='lbIdeoIA('+i+')';LB.err='';render();
+ try{const r=await lbIA([{role:'user',content:'Sobre a corrente "'+n+'", em até 250 palavras: 1) o argumento mais forte dos defensores; 2) a objeção mais forte dos críticos; 3) um ponto em que os estudiosos discordam entre si; 4) duas leituras de autores reais, uma favorável e uma crítica. Não diga qual lado está certo.'}],lbSys(),900);
+  const D=lbD();(D.ideo[n]=D.ideo[n]||{}).ia=r;D.ideo[n].iaT=Date.now();save()}catch(e){LB.err=lbErro(e)}LB.busy=false;render()}
+/* ---------- conectar a IA ---------- */
+function vLbCfg(){const D=lbD(),k=lbKey();
+ return `<section class="agcard" style="border-color:var(--li)"><h3>🔌 Conectar a IA</h3>
+ <p class="rtxt">O aplicativo não tem servidor, então a IA só funciona com uma chave da API da Anthropic, criada por você no console da Anthropic. Sem chave, o Laboratório guarda e cruza os seus registros, mas não conversa nem analisa.</p>
+ <label class="relf">Chave da API<input id="lbkey" type="password" autocomplete="off" placeholder="${k?'chave salva (final '+esc(k.slice(-4))+')':'sk-ant-...'}"></label>
+ <label class="relf">Modelo<input id="lbmod" value="${esc(D.modelo)}"></label>
+ <div class="pfoot"><button class="go" ${LB.busy?'disabled':''} onclick="lbSalvarCfg()">${LB.busy==='cfg'?'Testando…':'Salvar e testar'}</button>${k?'<button class="mini warn" onclick="lbTirarKey()">Remover chave</button>':''}<button class="mini" onclick="LB.cfg=false;render()">Fechar</button></div>
+ <p class="muted" style="font-size:12px;margin:8px 0 0">A chave fica só neste aparelho e não entra no backup. O uso é cobrado na sua conta da API: defina um limite de gastos no console. Em cada pedido, o app envia à Anthropic a sua mensagem e um resumo dos registros do Laboratório.</p></section>`}
+async function lbSalvarCfg(){const k=(($('#lbkey')||{}).value||'').trim(),m=(($('#lbmod')||{}).value||'').trim();
+ if(k)try{localStorage.setItem('jdv-lab-key',k)}catch(e){}if(m){lbD().modelo=m;save()}
+ if(!lbKey()){toast('Cole a chave primeiro');return}LB.busy='cfg';LB.err='';render();
+ try{await lbIA([{role:'user',content:'Responda apenas: ok'}],'Teste de conexão.',20);LB.cfg=false;toast('IA conectada')}catch(e){LB.err=lbErro(e)}LB.busy=false;render()}
+function lbTirarKey(){if(!confirm('Remover a chave deste aparelho?'))return;try{localStorage.removeItem('jdv-lab-key')}catch(e){}render()}
+/* ---------- conversa ---------- */
+function vLbChat(n){const D=lbD(),M=D.chat.slice(-n);
+ return `<section class="agcard"><h3>💬 Conversa com sua IA</h3>
+ ${lbKey()?'':`<p class="cgd">IA não conectada: a conversa precisa de uma chave de API. <button class="lnk" onclick="LB.cfg=true;render();window.scrollTo(0,0)">Conectar</button></p>`}
+ ${M.map(m=>`<div class="lbm ${m.r==='user'?'eu':''}">${esc(m.c).replace(/\n/g,'<br>')}</div>`).join('')}${LB.busy==='chat'?'<div class="lbm">Pensando…</div>':''}
+ <textarea class="qta pq" placeholder="O que você está tentando entender ou questionar hoje?" oninput="LB.txt=this.value">${esc(LB.txt)}</textarea>
+ <div class="pfoot"><button class="go" ${LB.busy?'disabled':''} onclick="lbEnviar()">Enviar</button>${D.chat.length?`<button class="mini" onclick="lbLimpar('chat')">Apagar conversa</button>`:''}</div>
+ ${D.mem?`<details class="pall"><summary>O que a IA lembra das conversas antigas</summary><p class="rtxt">${esc(D.mem)}</p><button class="reset" onclick="lbLimpar('mem')">Apagar memória</button></details>`:''}</section>`}
+function lbLimpar(q){if(!confirm(q==='mem'?'Apagar a memória das conversas antigas?':'Apagar a conversa?'))return;const D=lbD();if(q==='mem')D.mem='';else D.chat=[];save();render()}
+/* ---------- painel ---------- */
+function lbNum(){const D=lbD();return {pad:new Set(D.esp.map(x=>String(x.pad||'').trim().toLowerCase()).filter(Boolean)).size,cre:D.cre.filter(x=>x.st==='Em revisão').length,dec:D.dec.filter(x=>(x.st||'Pendente')==='Pendente').length,exp:D.exp.filter(x=>!x.conc).length}}
+function lbRevLocal(){const D=lbD(),L=[];
+ D.cre.filter(x=>x.st==='Em revisão').forEach(x=>L.push(['Crença em revisão',x.txt]));
+ D.dec.filter(x=>(x.st||'Pendente')==='Pendente').forEach(x=>L.push(['Decisão pendente'+(x.prazo?' · até '+lbDk(x.prazo):''),x.t]));
+ D.exp.filter(x=>!x.conc).forEach(x=>{const i=lbExpInfo(x);L.push(['Experimento · feito em '+i.feitos+' de '+i.pass+' dias',x.h])});
+ D.obj.forEach(o=>L.push(['Objetivo · '+lbObjSem(o).filter(w=>w.ok).length+' de 4 semanas no alvo',o.n]));return L}
+function vLbPainel(){const D=lbD(),N=lbNum(),R=lbRevLocal(),u=D.rev[0];
+ const C=[['esp','🪞','Espelho','Pontos cegos e padrões',D.esp.length],['ideo','🏛️','Ideologias','Crenças e visão de mundo',D.cre.length],['real','🎯','Realidade','Objetivos versus ações',D.obj.length],['dec','⚖️','Decisões','Dilemas e escolhas',D.dec.length],['per','🔭','Perspectivas','Questões difíceis',D.per.length],['evo','🧪','Evolução','Experimentos e resultados',D.exp.length]];
+ return `<div class="lbg">${C.map(([k,ic,n,s,q])=>`<button onclick="lbGo('${k}')"><i aria-hidden="true">${ic}</i><b>${n}</b><small>${s}</small><em>${q} ${q===1?'registro':'registros'}</em></button>`).join('')}</div>
+ ${vLbChat(4)}
+ <section class="agcard"><h3>📋 Sua revisão periódica</h3>
+  <div class="fngrid"><div><small>Padrões identificados</small><b>${N.pad}</b></div><div><small>Crenças em revisão</small><b>${N.cre}</b></div><div><small>Decisões pendentes</small><b>${N.dec}</b></div><div><small>Compromissos em andamento</small><b>${N.exp}</b></div></div>
+  ${R.length?`<ul class="hist">${R.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(String(b||'Sem título').slice(0,120))}</span></li>`).join('')}</ul>`:'<p class="muted">Quando você registrar crenças, decisões, experimentos e objetivos, o resumo aparece aqui.</p>'}
+  ${u?`<div class="fnbal"><b class="n">Revisão da IA · ${lbDt(u.t)}</b>${esc(u.txt).replace(/\n/g,'<br>')}</div>`:''}
+  <div class="pfoot">${lbBtn('rev','lbRevisar()','Gerar revisão com a IA')}</div>
+  ${D.rev.length>1?`<details class="pall"><summary>Revisões anteriores (${D.rev.length-1})</summary>${D.rev.slice(1).map(r=>`<p class="rtxt"><b>${lbDt(r.t)}</b><br>${esc(r.txt).replace(/\n/g,'<br>')}</p>`).join('')}</details>`:''}</section>`}
+/* ---------- Espelho ---------- */
+function vLbEsp(){const D=lbD(),P=lbPadroes();
+ return `<section class="agcard"><h3>🪞 Espelho</h3><p class="rtxt">Registre uma situação que mexeu com você. Com o tempo, o que se repete aparece.</p><button class="go" onclick="lbAdd('esp',{sit:'',emo:'',int:5,pens:'',fiz:'',queria:'',pad:''})">+ Novo registro</button></section>
+ <section class="agcard"><h3>Padrões que os dados mostram</h3>${P.length?`<ul class="relal">${P.map(t=>`<li class="ok">${esc(t)}</li>`).join('')}</ul>`:'<p class="muted">Ainda não há registros suficientes.</p>'}
+  <p class="muted" style="font-size:12px;margin:6px 0 0">Contagens feitas no aparelho, com o Espelho e com o que você já marca no app (deslizes, ciúme, raiva e nicotina).</p></section>
+ ${D.esp.map(x=>lbItem('esp',x,x.sit||'Novo registro',lbDt(x.t)+(x.emo?' · '+esc(x.emo)+' '+(x.int||''):''),()=>
+   lbT('esp',x.id,'sit','O que aconteceu (só o fato)','',1)+'<p class="aglab">O que eu senti</p>'+lbC('esp',x.id,'emo',LB_EMO)
+   +`<label class="relf">Intensidade (0 a 10)<input type="number" min="0" max="10" value="${x.int==null?5:x.int}" onchange="lbUp('esp','${x.id}','int',+this.value)"></label>`
+   +lbT('esp',x.id,'pens','O que eu pensei na hora','',1)+lbT('esp',x.id,'fiz','O que eu fiz','',1)+lbT('esp',x.id,'queria','O que eu gostaria de ter feito','',1)
+   +lbT('esp',x.id,'pad','Que padrão meu aparece aqui','ex.: evito conflito, busco aprovação')+lbIAbox("lbPedir('esp','"+x.id+"')",x))).join('')}`}
+/* ---------- Ideologias ---------- */
+function vLbIdeo(){const D=lbD(),cats=['Minhas crenças',...new Set(LB_IDEO.map(x=>x[0]))];let corpo;
+ if(LB.cat==='Minhas crenças')corpo=`<section class="agcard"><p class="rtxt">Escreva uma crença, diga quanta certeza tem e tente formular o melhor argumento contrário. Se você não consegue defender o outro lado, ainda não o entendeu.</p><button class="go" onclick="lbAdd('cre',{txt:'',conf:70,favor:'',contra:'',mudaria:'',st:'Firme'})">+ Nova crença</button></section>
+  ${D.cre.map(x=>lbItem('cre',x,x.txt||'Nova crença',lbDt(x.t)+' · certeza '+(x.conf==null?'?':x.conf)+'% · '+esc(x.st||'Firme'),()=>
+   lbT('cre',x.id,'txt','No que eu acredito','',1)+`<label class="relf">Quanta certeza eu tenho (0 a 100)<input type="number" min="0" max="100" value="${x.conf==null?70:x.conf}" onchange="lbUp('cre','${x.id}','conf',+this.value)"></label>`
+   +lbT('cre',x.id,'favor','Por que eu acredito (evidências e experiências)','',1)+lbT('cre',x.id,'contra','O melhor argumento contra, escrito como se eu acreditasse nele','',1)
+   +lbT('cre',x.id,'mudaria','O que me faria mudar de ideia','',1)+'<p class="aglab">Situação</p>'+lbC('cre',x.id,'st',['Firme','Em revisão','Revista'])
+   +lbIAbox("lbPedir('cre','"+x.id+"')",x,'Pedir o melhor argumento contrário'))).join('')}`;
+ else corpo=LB_IDEO.map((x,i)=>[x,i]).filter(([x])=>x[0]===LB.cat).map(([x,i])=>{const u=D.ideo[x[1]]||{},on=LB.open==='i'+i;
+  return `<article class="tlc ${on?'sug':''}"><div class="lbh" onclick="LB.open=${on?'null':"'i"+i+"'"};render()"><b>${x[1]}</b><small>${u.pos?'Minha posição: '+esc(u.pos):'toque para estudar'}</small></div>
+  ${on?`<p class="rtxt"><b>Ideia central:</b> ${x[2]}</p><p class="rtxt"><b>O melhor argumento a favor:</b> ${x[3]}</p><p class="rtxt"><b>As críticas mais fortes:</b> ${x[4]}</p><p class="rtxt"><b>Para ler:</b> ${x[5]}</p>
+   <p class="aglab">Onde eu estou hoje</p><div class="agop">${['Concordo','Em parte','Discordo','Não sei'].map(p=>`<button class="${u.pos===p?'on':''}" onclick="lbIdeo(${i},'pos','${p}');render()">${p}</button>`).join('')}</div>
+   <label class="relf">Minhas anotações<textarea class="qta pq" onchange="lbIdeo(${i},'nota',this.value)">${esc(u.nota||'')}</textarea></label>${lbIAbox('lbIdeoIA('+i+')',u,'Aprofundar com a IA')}`:''}</article>`}).join('')
+  +'<p class="muted" style="font-size:12px">Resumos curtos para começar o estudo, com o melhor argumento de cada lado. As obras citadas são o caminho para conferir e aprofundar.</p>';
+ return `<div class="chips" style="margin-bottom:12px">${cats.map(c=>`<button class="${LB.cat===c?'on':''}" onclick="LB.cat='${c}';LB.open=null;render()">${c}</button>`).join('')}</div>${corpo}`}
+/* ---------- Realidade: objetivo x o que os dados do app mostram ---------- */
+function lbSem(off){const a=new Date();a.setHours(12,0,0,0);a.setDate(a.getDate()-((a.getDay()+6)%7)+7*off);const hj=dkey(new Date()),L=[];
+ for(let i=0;i<7;i++){const d=new Date(a);d.setDate(a.getDate()+i);const k=dkey(d);if(k<=hj)L.push(k)}return L}
+const lbTmr=(L,id)=>L.reduce((s,k)=>{const t=S.days[k]&&S.days[k].timers&&S.days[k].timers[id];return s+(t?tmrNow(t)/3600:0)},0);
+const LB_MET={
+ treinos:['Treinos','por semana','min',L=>S.history.filter(w=>L.includes(dkey(new Date(w.at)))).length],
+ estudo:['Estudo','horas por semana','min',L=>lbTmr(L,'estudo')],
+ leitura:['Leitura','horas por semana','min',L=>lbTmr(L,'leitura')],
+ missoes:['Missões cumpridas','% por dia, em média','min',L=>lbAvg(L.map(k=>dayRatio(k)*100))],
+ sono:['Sono','horas por noite, em média','min',L=>{const v=lbAvg(L.map(k=>nightMin(k)));return v==null?null:v/60}],
+ passos:['Passos','por dia, em média','min',L=>lbAvg(L.map(k=>(S.days[k]||{}).passos||null))],
+ deslizes:['Deslizes','por semana','max',L=>L.reduce((s,k)=>s+Object.keys((S.days[k]||{}).dsl||{}).length,0)],
+ manual:['Sem medida automática','eu mesma avalio a semana','man',null]};
+function lbObjSem(o){const M=LB_MET[o.met]||LB_MET.manual,alvo=parseFloat(String(o.alvo||'').replace(',','.'))||0;
+ return [-3,-2,-1,0].map(off=>{const L=lbSem(off),k=L[0];if(M[2]==='man'){const c=(o.chk||{})[k]||null;return {k,v:c,ok:c==='Sim',man:true}}
+  const v=M[3](L);return {k,v,ok:v!=null&&alvo>0&&(M[2]==='max'?v<=alvo:v>=alvo)}})}
+function lbObjNum(o){const M=LB_MET[o.met]||LB_MET.manual;
+ return (M[2]==='man'?'autoavaliação':M[0]+', alvo '+(M[2]==='max'?'no máximo ':'pelo menos ')+(o.alvo||'?')+' '+M[1])+' → '+lbObjSem(o).map(w=>w.v==null?'sem dado':(w.man?w.v:lbN(w.v))).join(', ')}
+function lbChk(id,k,v){const o=lbGet('obj',id);if(!o)return;o.chk=o.chk||{};o.chk[k]=o.chk[k]===v?null:v;save();render()}
+function lbObjCorpo(o){const M=LB_MET[o.met]||LB_MET.manual,W=lbObjSem(o),ok=W.filter(w=>w.ok).length,sk=lbSem(0)[0];
+ return lbT('obj',o.id,'n','Objetivo','ex.: passar no concurso')+lbT('obj',o.id,'pq','Por que isso importa para mim','',1)
+ +`<label class="relf">Como medir<select class="ftsel" onchange="lbUp('obj','${o.id}','met',this.value);render()">${Object.keys(LB_MET).map(k=>`<option value="${k}" ${(o.met||'manual')===k?'selected':''}>${LB_MET[k][0]} · ${LB_MET[k][1]}</option>`).join('')}</select></label>`
+ +(M[2]==='man'?`<p class="aglab">Nesta semana, minhas ações acompanharam o objetivo?</p><div class="agop">${['Sim','Em parte','Não'].map(v=>`<button class="${(o.chk||{})[sk]===v?'on':''}" onclick="lbChk('${o.id}','${sk}','${v}')">${v}</button>`).join('')}</div>`
+  :`<label class="relf">Alvo: ${M[2]==='max'?'no máximo':'pelo menos'} quanto (${M[1]})<input inputmode="decimal" value="${esc(o.alvo||'')}" onchange="lbUp('obj','${o.id}','alvo',this.value);render()"></label>`)
+ +`<ul class="lbl">${W.map(w=>`<li><span>Semana de ${lbDk(w.k)}</span><b>${w.v==null?'—':w.man?w.v:lbN(w.v)}</b><em>${w.v==null?'sem dado':w.ok?'✓ no alvo':'✗ fora do alvo'}</em></li>`).join('')}</ul>
+ <p class="cgd">Nas últimas 4 semanas, a ação acompanhou o objetivo em <b>${ok}</b>.</p>`+lbIAbox("lbPedir('obj','"+o.id+"')",o)}
+function vLbReal(){const D=lbD();
+ return `<section class="agcard"><h3>🎯 Realidade</h3><p class="rtxt">Escreva o que você diz querer e escolha como medir. O app compara com o que você realmente fez, usando os dados que já existem (treinos, estudo, sono, missões, passos e deslizes).</p><button class="go" onclick="lbAdd('obj',{n:'',pq:'',met:'treinos',alvo:''})">+ Novo objetivo</button></section>
+ ${D.obj.map(o=>lbItem('obj',o,o.n||'Novo objetivo',lbObjSem(o).filter(w=>w.ok).length+' de 4 semanas no alvo · '+(LB_MET[o.met]||LB_MET.manual)[0],()=>lbObjCorpo(o))).join('')}`}
+/* ---------- Decisões ---------- */
+function lbOp(id,i,f,v){const x=lbGet('dec',id);if(!x||!x.ops[i])return;x.ops[i][f]=v;save()}
+function lbOpAdd(id){const x=lbGet('dec',id);if(!x)return;(x.ops=x.ops||[]).push({n:'',pro:'',con:''});save();render()}
+function lbDecCorpo(x){const id=x.id,st=x.st||'Pendente';
+ return lbT('dec',id,'t','O dilema em uma frase','ex.: mudar de área ou continuar onde estou')+lbT('dec',id,'ctx','Contexto e o que está em jogo','',1)
+ +(x.ops||[]).map((o,i)=>`<div class="lbop"><label class="relf">Opção ${i+1}<input value="${esc(o.n||'')}" onchange="lbOp('${id}',${i},'n',this.value)"></label>
+   <label class="relf">O que ela protege ou traz<textarea class="qta pq" onchange="lbOp('${id}',${i},'pro',this.value)">${esc(o.pro||'')}</textarea></label>
+   <label class="relf">O que ela custa ou arrisca<textarea class="qta pq" onchange="lbOp('${id}',${i},'con',this.value)">${esc(o.con||'')}</textarea></label></div>`).join('')
+ +`<button class="mini" style="margin-top:8px" onclick="lbOpAdd('${id}')">+ Opção</button>`
+ +lbT('dec',id,'medo','O que eu temo em cada caminho','',1)+lbT('dec',id,'amiga','O que eu diria a uma amiga nessa situação','',1)+lbT('dec',id,'d10','Como vou ver essa escolha em 10 dias, 10 meses e 10 anos','',1)
+ +`<label class="relf">Prazo para decidir<input type="date" value="${x.prazo||''}" onchange="lbUp('dec','${id}','prazo',this.value)"></label><p class="aglab">Situação</p>
+  <div class="agop">${['Pendente','Decidida','Revisada'].map(s=>`<button class="${st===s?'on':''}" onclick="lbUp('dec','${id}','st','${s}');render()">${s}</button>`).join('')}</div>`
+ +(st!=='Pendente'?lbT('dec',id,'esc','O que eu decidi e por quê','',1)+lbT('dec',id,'res','Tempos depois: como foi de verdade','',1):'')+lbIAbox("lbPedir('dec','"+id+"')",x)}
+function vLbDec(){const D=lbD();
+ return `<section class="agcard"><h3>⚖️ Decisões</h3><p class="rtxt">Tire o dilema da cabeça e ponha no papel: opções, custos, medos e prazo. Depois de decidir, volte para registrar como foi.</p><button class="go" onclick="lbAdd('dec',{t:'',ctx:'',ops:[{n:'',pro:'',con:''},{n:'',pro:'',con:''}],medo:'',amiga:'',d10:'',prazo:'',st:'Pendente',esc:'',res:''})">+ Novo dilema</button></section>
+ ${D.dec.map(x=>lbItem('dec',x,x.t||'Novo dilema',lbDt(x.t)+' · '+esc(x.st||'Pendente')+(x.prazo?' · até '+lbDk(x.prazo):''),()=>lbDecCorpo(x))).join('')}`}
+/* ---------- Perspectivas ---------- */
+function lbPerg(i){lbAdd('per',{q:LB_PERG[i],r:'',src:'banco'})}
+function vLbPer(){const D=lbD(),ja=new Set(D.per.map(x=>x.q)),livres=LB_PERG.filter(q=>!ja.has(q)),q=livres.length?livres[Math.floor(Date.now()/864e5)%livres.length]:null;
+ return `<section class="agcard"><h3>🔭 Pergunta de hoje</h3>${q?`<p class="lbq">${q}</p><button class="go" onclick="lbPerg(${LB_PERG.indexOf(q)})">Responder</button>`:'<p class="muted">Você já abriu todas as perguntas do banco.</p>'}
+  <div class="pfoot"><button class="mini" onclick="lbAdd('per',{q:'',r:'',src:'eu'})">+ Minha própria pergunta</button>${lbBtn('perg','lbPergIA()','Pedir perguntas à IA')}</div></section>
+ ${D.per.map(x=>lbItem('per',x,x.q||'Nova pergunta',lbDt(x.t)+' · '+(x.src==='IA'?'sugerida pela IA':x.src==='eu'?'minha':'do banco')+(x.r?' · respondida':' · em aberto'),()=>
+   lbT('per',x.id,'q','Pergunta','')+lbT('per',x.id,'r','Minha resposta honesta','',1)+lbIAbox("lbPedir('per','"+x.id+"')",x,'Aprofundar com a IA'))).join('')}${vLbChat(30)}`}
+/* ---------- Evolução ---------- */
+function lbExpInfo(x){const ini=new Date((x.ini||dkey(new Date()))+'T12:00:00'),n=Math.max(1,+x.dias||14),pass=Math.min(n,Math.max(0,Math.floor((new Date(dkey(new Date())+'T12:00:00')-ini)/864e5)+1));
+ return {n,pass,feitos:Object.keys(x.chk||{}).filter(k=>x.chk[k]).length}}
+function lbExpHoje(id){const x=lbGet('exp',id);if(!x)return;x.chk=x.chk||{};const k=dkey(new Date());x.chk[k]=!x.chk[k];save();render()}
+function lbExpCorpo(x){const id=x.id,i=lbExpInfo(x),fez=(x.chk||{})[dkey(new Date())];
+ return lbT('exp',id,'h','O que eu vou testar','ex.: dormir às 23h por 14 dias')+lbT('exp',id,'esp','O que eu espero que mude','',1)
+ +`<div class="fnform"><label>Começo<input type="date" value="${x.ini||''}" onchange="lbUp('exp','${id}','ini',this.value);render()"></label><label>Duração (dias)<input type="number" min="1" max="365" value="${x.dias||14}" onchange="lbUp('exp','${id}','dias',+this.value||14);render()"></label></div>
+  <div class="agbar" style="margin-top:10px"><i style="width:${Math.round(i.pass/i.n*100)}%"></i></div><p class="muted" style="font-size:12.5px;margin:4px 0 8px">Dia ${i.pass} de ${i.n} · feito em ${i.feitos} ${i.feitos===1?'dia':'dias'}</p>`
+ +(x.conc?'':`<button class="go" onclick="lbExpHoje('${id}')">${fez?'✓ Feito hoje (desfazer)':'Marcar como feito hoje'}</button>`)
+ +lbT('exp',id,'res','O que aconteceu de fato','',1)+'<p class="aglab">Conclusão</p>'+lbC('exp',id,'conc',['Manter','Ajustar','Abandonar'])+lbIAbox("lbPedir('exp','"+id+"')",x)}
+function vLbEvo(){const D=lbD();
+ return `<section class="agcard"><h3>🧪 Evolução</h3><p class="rtxt">Transforme uma ideia em teste: o que vou fazer, por quantos dias e o que espero. No fim, compare com o que aconteceu e decida.</p><button class="go" onclick="lbAdd('exp',{h:'',esp:'',ini:dkey(new Date()),dias:14,chk:{},res:'',conc:''})">+ Novo experimento</button></section>
+ ${D.exp.map(x=>{const i=lbExpInfo(x);return lbItem('exp',x,x.h||'Novo experimento',(x.conc?'Concluído: '+esc(x.conc):'Dia '+i.pass+' de '+i.n)+' · feito em '+i.feitos,()=>lbExpCorpo(x))}).join('')}`}
+/* ---------- tela principal e aba ---------- */
+function vLab(){lbD();const subs=[['painel','Painel'],['esp','Espelho'],['ideo','Ideologias'],['real','Realidade'],['dec','Decisões'],['per','Perspectivas'],['evo','Evolução']];
+ const V={painel:vLbPainel,esp:vLbEsp,ideo:vLbIdeo,real:vLbReal,dec:vLbDec,per:vLbPer,evo:vLbEvo};
+ return `<header class="ph"><h1>Laboratório</h1><p class="muted">Conheça seus padrões. Questione suas certezas. Mude suas ações.</p></header>
+ <div class="relt">${subs.map(([k,n])=>`<button class="${LB.sub===k?'on':''}" onclick="lbGo('${k}')">${n}</button>`).join('')}<button onclick="LB.cfg=!LB.cfg;render()">${lbKey()?'🔌 IA ligada':'🔌 Conectar IA'}</button></div>
+ ${LB.err?`<p class="qexp no">${esc(LB.err)}</p>`:''}${LB.cfg?vLbCfg():''}${(V[LB.sub]||vLbPainel)()}
+ <p class="muted foot">Os registros ficam neste aparelho e entram no backup. O Laboratório ajuda a pensar, mas não substitui psicóloga. Se estiver difícil, ligue 188 (CVV).</p>`}
+(function(){const nav=document.querySelector('.tabs div');if(nav&&!nav.querySelector('[data-t=lab]')){const b=document.createElement('button');b.dataset.t='lab';b.setAttribute('onclick',"go('lab')");b.innerHTML='<i aria-hidden="true">🔬</i>Lab';nav.insertBefore(b,nav.querySelector('[data-t=eu]'))}})();
+const _renderLab=render;render=function(){_renderLab();if(TAB==='lab'&&S.onboarded&&!EVF){$('#main').innerHTML=vLab();$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='lab'))}};  
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
