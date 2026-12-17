@@ -4816,23 +4816,22 @@ LB_PED.exp='Avalie este experimento: o que os registros diários sugerem e o que
 const _vLbChatT=vLbChat;
 vLbChat=function(n){const t=lbD().tom||'acolhe';
  return lbAntesFim(_vLbChatT(n),`<p class="aglab">Jeito de falar da IA</p><div class="agop">${Object.keys(LB_TOM).map(k=>`<button class="${t===k?'on':''}" onclick="lbD().tom='${k}';save();render()">${LB_TOM[k][0]}</button>`).join('')}</div>`)};
-<script>
 /* ===== Treino: cronômetros, intervalado (corda/HIIT), lados D/E e contador automático ===== */
 (function(){
 if(window.__sessCron)return; window.__sessCron=1;
-document.head.insertAdjacentHTML('beforeend',`<style>
-.sstage{text-align:center;margin:12px 0}
-.scrono{position:relative;width:230px;height:230px;margin:6px auto}.scrono svg{width:230px;height:230px}
-.scrono b{position:absolute;inset:0;display:grid;place-items:center;font:600 52px "Fredoka",sans-serif;font-variant-numeric:tabular-nums}
-.scrono.forte b{color:var(--pe2)}.scrono.leve b{color:var(--li)}
-.scrono span{position:absolute;left:0;right:0;bottom:50px;text-align:center;font-size:12.5px;font-weight:800;color:var(--mu)}
-.sbignum{font:600 88px "Fredoka",sans-serif;line-height:1;font-variant-numeric:tabular-nums}
-.slado{display:inline-block;margin:6px auto;padding:4px 16px;border-radius:14px;border:2.5px solid var(--ol);background:var(--pe);color:#2A2230;font-weight:800}.slado.e{background:var(--li);color:#fff}
-.sbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}.sbtns .go{flex:1;max-width:260px}
-.spm{display:flex;gap:10px;justify-content:center;margin-top:10px}
-.spm button{width:46px;height:46px;border-radius:14px;background:var(--sf);border:2.5px solid var(--ol);box-shadow:2px 3px 0 var(--ol);font-weight:900;font-size:20px}
-.shint{color:var(--mu);font-size:12.5px;margin-top:10px}
-</style>`);
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.sstage{text-align:center;margin:12px 0}'+
+'.scrono{position:relative;width:230px;height:230px;margin:6px auto}.scrono svg{width:230px;height:230px}'+
+'.scrono b{position:absolute;inset:0;display:grid;place-items:center;font:600 52px "Fredoka",sans-serif;font-variant-numeric:tabular-nums}'+
+'.scrono.forte b{color:var(--pe2)}.scrono.leve b{color:var(--li)}'+
+'.scrono span{position:absolute;left:0;right:0;bottom:50px;text-align:center;font-size:12.5px;font-weight:800;color:var(--mu)}'+
+'.sbignum{font:600 88px "Fredoka",sans-serif;line-height:1;font-variant-numeric:tabular-nums}'+
+'.slado{display:inline-block;margin:6px auto;padding:4px 16px;border-radius:14px;border:2.5px solid var(--ol);background:var(--pe);color:#2A2230;font-weight:800}.slado.e{background:var(--li);color:#fff}'+
+'.sbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}.sbtns .go{flex:1;max-width:260px}'+
+'.spm{display:flex;gap:10px;justify-content:center;margin-top:10px}'+
+'.spm button{width:46px;height:46px;border-radius:14px;background:var(--sf);border:2.5px solid var(--ol);box-shadow:2px 3px 0 var(--ol);font-weight:900;font-size:20px}'+
+'.shint{color:var(--mu);font-size:12.5px;margin-top:10px}'+
+'</style>');
 function exTempo(e){return e.unit==='s'||SEC.includes(e.id)||/seg/.test(e.unitTxt||'')}
 function exLado(e){return /perna|lado|bra[çc]o/i.test(e.unitTxt||'')}
 function exInterv(e){var m=((e.unitTxt||'')+' '+(e.nota||'')).match(/(\d+)\s*s[^\d]+(\d+)\s*s/);return m?{on:+m[1],off:+m[2]}:null}
@@ -4875,8 +4874,7 @@ setInterval(function(){
     else{var e1=document.querySelector('[data-el=ivV]');if(e1)e1.textContent=Math.ceil(l);var e2=document.querySelector('[data-el=tpV]');if(e2)e2.textContent=fmtDur(l);if(l<=3.05&&l>2.95)beep(880,.08)}}
   if(WS.auto&&WS.auto.on){var a=WS.auto,n=Math.floor((Date.now()-a.t0)/(a.cad*1000));if(n>a.n){a.n=n;beep(740,.06,.18);if(a.n>=a.meta){a.on=false;beep(1180,.2);render()}else{var av=document.querySelector('[data-el=arV]');if(av)av.textContent=a.n}}}
 },250);
-})();
-</script>  
+})();  
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
