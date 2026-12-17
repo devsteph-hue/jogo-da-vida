@@ -4815,7 +4815,68 @@ LB_PED.dec='Analise este dilema: o que cada opção protege e o que arrisca, e q
 LB_PED.exp='Avalie este experimento: o que os registros diários sugerem e o que parece ter atrapalhado. Não sugira desistir: dê 2 ou 3 ajustes concretos para o teste funcionar melhor.';
 const _vLbChatT=vLbChat;
 vLbChat=function(n){const t=lbD().tom||'acolhe';
- return lbAntesFim(_vLbChatT(n),`<p class="aglab">Jeito de falar da IA</p><div class="agop">${Object.keys(LB_TOM).map(k=>`<button class="${t===k?'on':''}" onclick="lbD().tom='${k}';save();render()">${LB_TOM[k][0]}</button>`).join('')}</div>`)};  
+ return lbAntesFim(_vLbChatT(n),`<p class="aglab">Jeito de falar da IA</p><div class="agop">${Object.keys(LB_TOM).map(k=>`<button class="${t===k?'on':''}" onclick="lbD().tom='${k}';save();render()">${LB_TOM[k][0]}</button>`).join('')}</div>`)};
+<script>
+/* ===== Treino: cronômetros, intervalado (corda/HIIT), lados D/E e contador automático ===== */
+(function(){
+if(window.__sessCron)return; window.__sessCron=1;
+document.head.insertAdjacentHTML('beforeend',`<style>
+.sstage{text-align:center;margin:12px 0}
+.scrono{position:relative;width:230px;height:230px;margin:6px auto}.scrono svg{width:230px;height:230px}
+.scrono b{position:absolute;inset:0;display:grid;place-items:center;font:600 52px "Fredoka",sans-serif;font-variant-numeric:tabular-nums}
+.scrono.forte b{color:var(--pe2)}.scrono.leve b{color:var(--li)}
+.scrono span{position:absolute;left:0;right:0;bottom:50px;text-align:center;font-size:12.5px;font-weight:800;color:var(--mu)}
+.sbignum{font:600 88px "Fredoka",sans-serif;line-height:1;font-variant-numeric:tabular-nums}
+.slado{display:inline-block;margin:6px auto;padding:4px 16px;border-radius:14px;border:2.5px solid var(--ol);background:var(--pe);color:#2A2230;font-weight:800}.slado.e{background:var(--li);color:#fff}
+.sbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}.sbtns .go{flex:1;max-width:260px}
+.spm{display:flex;gap:10px;justify-content:center;margin-top:10px}
+.spm button{width:46px;height:46px;border-radius:14px;background:var(--sf);border:2.5px solid var(--ol);box-shadow:2px 3px 0 var(--ol);font-weight:900;font-size:20px}
+.shint{color:var(--mu);font-size:12.5px;margin-top:10px}
+</style>`);
+function exTempo(e){return e.unit==='s'||SEC.includes(e.id)||/seg/.test(e.unitTxt||'')}
+function exLado(e){return /perna|lado|bra[çc]o/i.test(e.unitTxt||'')}
+function exInterv(e){var m=((e.unitTxt||'')+' '+(e.nota||'')).match(/(\d+)\s*s[^\d]+(\d+)\s*s/);return m?{on:+m[1],off:+m[2]}:null}
+function exCad(e){var m=((e.nota||'')+' '+(e.load||'')).match(/(\d)\s*s/);return m?Math.min(6,Math.max(2,+m[1])):3}
+function exReps(e){return (e.range&&e.range[1])||e.reps||12}
+function exSeg(e){var v=(e.range&&e.range[1])||e.reps||30;return /min/i.test(e.unitTxt||'')?v*60:v}
+function ladoLbl(){return (WS.lado||1)===1?'Lado direito':'Lado esquerdo'}
+window.sTempoIni=function(){var e=WS.ex[WS.i],m=exSeg(e);WS.cr={tipo:'tempo',meta:m,fim:Date.now()+m*1000,run:true};beep(880,.12);render()};
+window.sIntervIni=function(){var e=WS.ex[WS.i],iv=exInterv(e),rd=(e.range&&e.range[1])||(/min/i.test(e.unitTxt||'')?Math.max(1,Math.round(exSeg(e)/((iv.on+iv.off)||60))):8);WS.cr={tipo:'interv',on:iv.on,off:iv.off,rounds:rd,r:1,fase:'forte',meta:iv.on,fim:Date.now()+iv.on*1000,run:true};beep(1180,.14);render()};
+window.sPausa=function(){var c=WS.cr;if(!c)return;if(c.run){c.resta=Math.max(0,(c.fim-Date.now())/1000);c.run=false}else{c.fim=Date.now()+c.resta*1000;c.run=true}beep(c.run?880:520,.1);render()};
+window.sMais=function(n){if(WS.cr){WS.cr.fim+=n*1000;render()}};
+window.sAutoIni=function(){var e=WS.ex[WS.i];WS.auto={on:true,meta:exReps(e),cad:exCad(e),n:0,t0:Date.now(),pausaEm:0};beep(880,.1);render()};
+window.sAutoPausa=function(){var a=WS.auto;if(!a)return;if(a.on){a.pausaEm=Date.now();a.on=false;beep(520,.1)}else{a.t0+=Date.now()-a.pausaEm;a.on=true;beep(880,.1)}render()};
+window.sAutoMais=function(n){if(WS.auto){WS.auto.n=Math.max(0,WS.auto.n+n);render()}};
+window.sFecha=function(){var e=WS.ex[WS.i];WS.cr=null;WS.auto=null;WS.hold=null;WS.reps=0;if(exLado(e)&&(WS.lado||1)===1){WS.lado=2;beep(740,.1);render();return}WS.lado=1;setDone()};
+window.vSessao=function(){var e=WS.ex[WS.i],X=EX[e.id],rest=WS.rest,tempo=exTempo(e),iv=exInterv(e),lado=exLado(e);
+  var restLeft=rest?Math.max(0,rest.end-Date.now())/1000:0;
+  var head='<header class="ph"><button class="back" onclick="endWS(false)">Encerrar</button><span class="muted">'+esc(WS.plan)+' · <span data-el="wsTime">'+fmtDur((Date.now()-WS.t0)/1000)+'</span></span></header><div class="dots">'+WS.ex.map(function(x,j){return '<i class="'+(j<WS.i?'ok':j===WS.i?'on':'')+'"></i>'}).join('')+'</div>';
+  var tg='<p class="tg">Série '+Math.min(e.done+1,e.sets)+' de '+e.sets+' · meta '+repTxt(e.range||[e.reps,e.reps])+(tempo?(iv?' · '+((e.range&&e.range[1])||'')+' rounds':' segundos'):' repetições')+(e.load?' · '+esc(e.load):'')+'</p>';
+  var ex='<section class="ex">'+demo(e.id,"big")+'<h1>'+X.n+'</h1><p class="muted">'+X.tip+'</p><a class="yt" href="'+ytLink(e.id)+'" target="_blank" rel="noopener">▶ Ver vídeo de como fazer</a>'+(e.nota?'<p class="rnota">⚑ '+esc(e.nota)+'</p>':'')+tg+'</section>';
+  if(rest){return head+ex+'<section class="rest"><svg viewBox="0 0 220 220" class="rring">'+ring(restLeft/rest.len,100,10,'rs')+'</svg><div class="rv"><b data-el="restV">'+Math.ceil(restLeft)+'</b><span>descanso</span></div><div class="rb"><button onclick="addRest(15)">+15 s</button><button class="go" onclick="skipRest()">Pular descanso</button></div></section>';}
+  var tagL=lado?'<div class="slado '+((WS.lado||1)===2?'e':'')+'">'+ladoLbl()+'</div>':'';
+  var btnFim='<button class="go" onclick="sFecha()">'+(lado&&(WS.lado||1)===1?'Feito este lado':'Série concluída')+'</button>';
+  if(iv){var c=WS.cr;
+    if(!c||c.tipo!=='interv')return head+ex+'<div class="sstage"><button class="go" onclick="sIntervIni()">▶ Iniciar '+iv.on+'s / '+iv.off+'s</button><p class="shint">Alterna forte e leve e conta os rounds sozinho.</p></div><div class="sbtns"><button class="go" onclick="sFecha()">Pular para o descanso</button></div>';
+    var l=c.run?Math.max(0,(c.fim-Date.now())/1000):(c.resta||0);
+    return head+ex+'<div class="sstage"><div class="scrono '+(c.fase==='forte'?'forte':'leve')+'"><svg viewBox="0 0 230 230">'+ring(l/(c.meta||1),100,10,c.fase==='forte'?'rg':'rs')+'</svg><b data-el="ivV">'+Math.ceil(l)+'</b><span>'+(c.fase==='forte'?'FORTE':'leve')+' · round '+c.r+' de '+c.rounds+'</span></div><div class="spm"><button onclick="sMais(-5)">−5</button><button onclick="sMais(5)">+5</button></div></div><div class="sbtns"><button onclick="sPausa()">'+(c.run?'Pausar':'Continuar')+'</button><button class="go" onclick="sFecha()">Concluir série</button></div>';}
+  if(tempo){var c2=WS.cr;
+    if(!c2||c2.tipo!=='tempo')return head+ex+tagL+'<div class="sstage"><button class="go" onclick="sTempoIni()">▶ Iniciar cronômetro ('+exSeg(e)+(/min/i.test(e.unitTxt||'')?'':' s')+')</button><p class="shint">Conta sozinho até a meta e avisa no fim.</p></div><div class="sbtns">'+btnFim+'</div>';
+    var l2=c2.run?Math.max(0,(c2.fim-Date.now())/1000):(c2.resta||0);
+    return head+ex+tagL+'<div class="sstage"><div class="scrono"><svg viewBox="0 0 230 230">'+ring(l2/(c2.meta||1),100,10,'rg')+'</svg><b data-el="tpV">'+fmtDur(l2)+'</b><span>cronômetro</span></div><div class="spm"><button onclick="sMais(-10)">−10</button><button onclick="sMais(10)">+10</button></div></div><div class="sbtns"><button onclick="sPausa()">'+(c2.run?'Pausar':'Continuar')+'</button>'+btnFim+'</div>';}
+  var a=WS.auto;
+  if(!a)return head+ex+tagL+'<div class="sstage"><button class="go" onclick="sAutoIni()">▶ Contar sozinho (ritmo '+exCad(e)+'s)</button><p class="shint">O app conta no seu ritmo. No fim é só confirmar.</p></div><div class="sbtns">'+btnFim+'</div>';
+  return head+ex+tagL+'<div class="sstage"><div class="sbignum" data-el="arV">'+a.n+'</div><p class="muted">de '+a.meta+' repetições</p><div class="spm"><button onclick="sAutoMais(-1)">−1</button><button onclick="sAutoMais(1)">+1</button></div></div><div class="sbtns"><button onclick="sAutoPausa()">'+(a.on?'Pausar':'Continuar')+'</button>'+btnFim+'</div>';
+};
+setInterval(function(){
+  if(!(TAB==='treino'&&WS))return;
+  if(WS.cr&&WS.cr.run){var c=WS.cr,l=(c.fim-Date.now())/1000;
+    if(l<=0){if(c.tipo==='interv'){if(c.fase==='forte'){c.fase='leve';c.meta=c.off;c.fim=Date.now()+c.off*1000;beep(660,.25,.3);render()}else if(c.r>=c.rounds){WS.cr=null;beep(1320,.4,.35);render()}else{c.r++;c.fase='forte';c.meta=c.on;c.fim=Date.now()+c.on*1000;beep(1180,.25,.3);render()}}else{WS.cr=null;beep(1320,.4,.35);render()}}
+    else{var e1=document.querySelector('[data-el=ivV]');if(e1)e1.textContent=Math.ceil(l);var e2=document.querySelector('[data-el=tpV]');if(e2)e2.textContent=fmtDur(l);if(l<=3.05&&l>2.95)beep(880,.08)}}
+  if(WS.auto&&WS.auto.on){var a=WS.auto,n=Math.floor((Date.now()-a.t0)/(a.cad*1000));if(n>a.n){a.n=n;beep(740,.06,.18);if(a.n>=a.meta){a.on=false;beep(1180,.2);render()}else{var av=document.querySelector('[data-el=arV]');if(av)av.textContent=a.n}}}
+},250);
+})();
+</script>  
 boot();setTimeout(()=>{try{evRemind();evBadge()}catch(e){}},1500);
 
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
